@@ -1,6 +1,16 @@
 import { Database } from "bun:sqlite";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+import {
+	AiGateway,
+	type AiGatewayOptions,
+	type DevMcpDeps,
+	type McpConfig,
+	McpHitlManager,
+	type ProdMcpDeps,
+	PromptStore,
+	resolveMcpConfig,
+} from "@cakebase/ai";
 import { AuthService } from "@cakebase/auth";
 import {
 	BranchManager,
@@ -11,6 +21,13 @@ import {
 	listRecords,
 	loadCollectionSchemasFromDir,
 } from "@cakebase/db";
+import {
+	AlertEngine,
+	LogStreamBus,
+	ObservabilityStore,
+	ensureObservabilitySchema,
+} from "@cakebase/observability";
+import { ProductService } from "@cakebase/product";
 import {
 	CakebaseQueue,
 	SqliteQueueBackend,
@@ -53,6 +70,9 @@ export interface CreateCakebaseOptions extends CakebaseConfig {
 	functionsDir?: string;
 	rpcs?: Array<RpcDefinition<any, any>>;
 	workflows?: Array<RpcWorkflowDefinition<any, any>>;
+	aiGatewayOptions?: AiGatewayOptions;
+	mcpOverrides?: { devEnabled?: boolean; prodEnabled?: boolean };
+	webhookFetch?: (url: string, init: RequestInit) => Promise<Response>;
 	extraRoutes?: (router: Router) => void;
 	middlewares?: Middleware[];
 }
@@ -66,6 +86,16 @@ export interface CakebaseInstance {
 	queue: CakebaseQueue;
 	workflows: WorkflowEngine;
 	rpc: RpcRegistry;
+	observability: ObservabilityStore;
+	logStream: LogStreamBus;
+	alerts: AlertEngine;
+	product: ProductService;
+	aiGateway: AiGateway;
+	prompts: PromptStore;
+	hitlManager: McpHitlManager;
+	mcpConfig: McpConfig;
+	devMcpDeps: DevMcpDeps;
+	prodMcpDeps: ProdMcpDeps;
 	server: CakebaseServer;
 	fetch(req: Request): Promise<Response>;
 	start(): Promise<ServerAddress>;
@@ -88,6 +118,9 @@ export async function createCakebase(
 		functionsDir,
 		rpcs,
 		workflows: workflowDefs,
+		aiGatewayOptions,
+		mcpOverrides,
+		webhookFetch,
 		...configOverrides
 	} = options;
 	const config = await loadConfigFromDisk(cwd, configOverrides);
@@ -173,6 +206,97 @@ export async function createCakebase(
 		}
 	}
 
+	// Phase 3: Product layer (OpenFeature OFREP, i18n, tours)
+	const product = new ProductService();
+	await product.init(mainConn);
+
+	// Phase 3: Observability & Alerts (wired to Product rollbackFlag)
+	const ownLogsDb = mainSqlite ? null : new Database(join(dataDir, "logs.db"));
+	const logsDb = mainSqlite ? mainSqlite.logs : ownLogsDb!;
+	ensureObservabilitySchema(logsDb);
+
+	const observability = new ObservabilityStore();
+	const logStream = new LogStreamBus();
+	const alerts = new AlertEngine({
+		onFlagRollback: async (flagKey, branch, tenantId) => {
+			const conn = await branches.getConnection(branch);
+			await product.init(conn);
+			await product.rollbackFlag(conn, flagKey, branch, tenantId, "alert_auto_rollback");
+		},
+		onInvokeRpc: async (rpcName, payload, ctx) => {
+			await rpc.invokeRpc(rpcName, payload, {
+				branch: ctx.branch,
+				tenantId: ctx.tenantId,
+			});
+		},
+		getBranchConnection: (branch) => branches.getConnection(branch),
+		webhookFetch,
+	});
+
+	// Phase 3: AI Gateway, Prompts & Dual-Mode MCP
+	const prompts = new PromptStore();
+	await prompts.init(mainConn);
+
+	const aiGateway = new AiGateway({
+		...aiGatewayOptions,
+		prompts: aiGatewayOptions?.prompts ?? prompts,
+	});
+	await aiGateway.init(mainConn);
+
+	const hitlManager = new McpHitlManager({
+		workflowEngine: workflows,
+		rpcRegistry: rpc,
+		branchManager: branches,
+	});
+	await hitlManager.init(mainConn);
+
+	const mcpConfig = resolveMcpConfig(process.env, mcpOverrides);
+
+	const devMcpDeps: DevMcpDeps = {
+		branchManager: branches,
+		queue,
+		logs: {
+			queryLogs: async (filter) => {
+				const branch = filter?.branch ?? "main";
+				const sqlite = await branches.getSqliteSet(branch);
+				const targetDb = sqlite?.logs ?? logsDb;
+				return observability.queryLogs(targetDb, {
+					branch,
+					level: filter?.level,
+					limit: filter?.limit,
+				});
+			},
+		},
+		dashboards: {
+			saveDashboard: async (input) => {
+				const branch = input.branch ?? "main";
+				const sqlite = await branches.getSqliteSet(branch);
+				const targetDb = sqlite?.logs ?? logsDb;
+				return observability.saveDashboard(targetDb, {
+					branch,
+					tenantId: "default",
+					name: input.name,
+					panels: [
+						{
+							id: crypto.randomUUID(),
+							type: "timeseries",
+							title: input.name,
+							metric: (input.metric as any) ?? "requests",
+							config: input.config,
+						},
+					],
+				});
+			},
+		},
+	};
+
+	const prodMcpDeps: ProdMcpDeps = {
+		branchManager: branches,
+		authService: auth,
+		rpcRegistry: rpc,
+		hitlManager,
+	};
+
 	const server = new CakebaseServer({
 		branchManager: branches,
 		secretsVault: secrets,
@@ -181,6 +305,21 @@ export async function createCakebase(
 		rpcRegistry: rpc,
 		queue,
 		workflowEngine: workflows,
+		observabilityStore: observability,
+		logStream,
+		alertEngine: alerts,
+		productService: product,
+		aiGateway,
+		promptStore: prompts,
+		hitlManager,
+		mcpConfig,
+		devMcpDeps,
+		prodMcpDeps,
+		resolveCohortBranch: async (req) => {
+			if (!req.headers.has("x-cakebase-cohort")) return undefined;
+			const resolved = await product.resolveCohortBranch(mainConn, req);
+			return resolved ?? undefined;
+		},
 		accessMode: config.accessMode,
 		allowedOrigins: config.allowedOrigins,
 		proxySecret: proxySecret ?? process.env.CAKEBASE_PROXY_SECRET,
@@ -194,6 +333,7 @@ export async function createCakebase(
 			workflows.stop();
 			queue.stop();
 			ownQueueDb?.close();
+			ownLogsDb?.close();
 			secrets.close();
 			await branches.closeAll();
 		},
@@ -260,6 +400,16 @@ export async function createCakebase(
 		queue,
 		workflows,
 		rpc,
+		observability,
+		logStream,
+		alerts,
+		product,
+		aiGateway,
+		prompts,
+		hitlManager,
+		mcpConfig,
+		devMcpDeps,
+		prodMcpDeps,
 		server,
 		fetch: (req) => server.fetch(req),
 		start: () => server.start(),

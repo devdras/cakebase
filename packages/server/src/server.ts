@@ -1,3 +1,11 @@
+import type {
+	AiGateway,
+	DevMcpDeps,
+	McpConfig,
+	McpHitlManager,
+	ProdMcpDeps,
+	PromptStore,
+} from "@cakebase/ai";
 import {
 	type AuthService,
 	evaluateRls,
@@ -13,6 +21,12 @@ import {
 	listRecords,
 	updateRecord,
 } from "@cakebase/db";
+import type {
+	AlertEngine,
+	LogStreamBus,
+	ObservabilityStore,
+} from "@cakebase/observability";
+import type { ProductService } from "@cakebase/product";
 import type { CakebaseQueue, WorkflowEngine } from "@cakebase/queue";
 import type { RpcRegistry } from "@cakebase/rpc";
 import {
@@ -25,7 +39,10 @@ import type { StorageService } from "@cakebase/storage";
 import { serveAdminAsset } from "./admin-assets.ts";
 import { resolveRequestContext, runWithContext } from "./context.ts";
 import { createSecurityMiddleware } from "./middleware/security.ts";
+import { registerAiRoutes } from "./routes/ai.ts";
 import { registerAuthRoutes } from "./routes/auth.ts";
+import { registerObservabilityRoutes } from "./routes/observability.ts";
+import { registerProductRoutes } from "./routes/product.ts";
 import { registerRpcQueueRoutes } from "./routes/rpc-queue.ts";
 import { registerStorageRoutes } from "./routes/storage.ts";
 import {
@@ -46,6 +63,16 @@ export interface CakebaseServerDeps {
 	rpcRegistry?: RpcRegistry;
 	queue?: CakebaseQueue;
 	workflowEngine?: WorkflowEngine;
+	observabilityStore?: ObservabilityStore;
+	logStream?: LogStreamBus;
+	alertEngine?: AlertEngine;
+	productService?: ProductService;
+	aiGateway?: AiGateway;
+	promptStore?: PromptStore;
+	hitlManager?: McpHitlManager;
+	mcpConfig?: McpConfig;
+	devMcpDeps?: DevMcpDeps;
+	prodMcpDeps?: ProdMcpDeps;
 	accessMode?: "proxy_only" | "direct";
 	proxySecret?: string;
 	allowedOrigins?: string[];
@@ -176,6 +203,42 @@ export class CakebaseServer {
 				queue: deps.queue,
 				workflowEngine: deps.workflowEngine,
 				branchManager: deps.branchManager,
+			});
+		}
+
+		if (deps.observabilityStore && deps.logStream && deps.alertEngine) {
+			registerObservabilityRoutes(this.router, {
+				store: deps.observabilityStore,
+				stream: deps.logStream,
+				alertEngine: deps.alertEngine,
+				branchManager: deps.branchManager,
+			});
+		}
+
+		if (deps.productService) {
+			registerProductRoutes(this.router, {
+				productService: deps.productService,
+				branchManager: deps.branchManager,
+			});
+		}
+
+		if (
+			deps.aiGateway &&
+			deps.promptStore &&
+			deps.hitlManager &&
+			deps.mcpConfig &&
+			deps.devMcpDeps &&
+			deps.prodMcpDeps
+		) {
+			registerAiRoutes(this.router, {
+				gateway: deps.aiGateway,
+				prompts: deps.promptStore,
+				hitlManager: deps.hitlManager,
+				mcpConfig: deps.mcpConfig,
+				devMcpDeps: deps.devMcpDeps,
+				prodMcpDeps: deps.prodMcpDeps,
+				branchManager: deps.branchManager,
+				authService: deps.authService,
 			});
 		}
 

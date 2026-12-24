@@ -35,3 +35,9 @@ export {
 export { registerAuthRoutes, type AuthRoutesDeps } from "./routes/auth.ts";
 export { registerStorageRoutes, type StorageRoutesDeps } from "./routes/storage.ts";
 export { registerRpcQueueRoutes, type RpcQueueRouteDeps } from "./routes/rpc-queue.ts";
+export {
+	registerObservabilityRoutes,
+	type ObservabilityRouteDeps,
+} from "./routes/observability.ts";
+export { registerProductRoutes, type ProductRouteDeps } from "./routes/product.ts";
+export { registerAiRoutes, type AiRouteDeps } from "./routes/ai.ts";

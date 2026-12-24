@@ -9,8 +9,11 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@cakebase/ai": "workspace:*",
     "@cakebase/auth": "workspace:*",
     "@cakebase/db": "workspace:*",
+    "@cakebase/observability": "workspace:*",
+    "@cakebase/product": "workspace:*",
     "@cakebase/queue": "workspace:*",
     "@cakebase/rpc": "workspace:*",
     "@cakebase/secrets": "workspace:*",

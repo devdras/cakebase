@@ -1,0 +1,21 @@
+{
+  "name": "@cakebase/ai",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@cakebase/auth": "workspace:*",
+    "@cakebase/db": "workspace:*",
+    "@cakebase/observability": "workspace:*",
+    "@cakebase/queue": "workspace:*",
+    "@cakebase/rpc": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.25.0"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "bun test"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@cakebase/analytics-rs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Optional native napi-rs Parquet/DataFusion addon for cold observability analytics",
+  "main": "index.js",
+  "scripts": {
+    "build": "napi build --platform --release",
+    "build:debug": "napi build --platform"
+  }
+}

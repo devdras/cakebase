@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { assertDevMcpAllowed, startDevMcpStdio } from "@cakebase/ai";
 import type { SecretScope } from "@cakebase/secrets";
 import type { ServerRole } from "@cakebase/server";
 import { type CakebaseExportBundle, createCakebase } from "./create-cakebase.ts";
@@ -23,6 +24,7 @@ Usage:
   cakebase secrets rotate [--project=default]
   cakebase export [--branch=main] [--out=export.json]
   cakebase import <file.json> [--branch=main]
+  cakebase mcp stdio [--data-dir=./.cakebase]
   cakebase --help | --version
 `;
 
@@ -273,6 +275,23 @@ async function main(): Promise<void> {
 				const bundle = JSON.parse(readFileSync(filePath, "utf8")) as CakebaseExportBundle;
 				const result = await instance.importData(bundle, branch);
 				printJson({ ...result, branch, file: filePath });
+				break;
+			}
+
+			case "mcp": {
+				const sub = positionals[1];
+				if (sub !== "stdio") {
+					throw new Error(`Unknown mcp subcommand: ${sub ?? "(none)"}. Use: cakebase mcp stdio`);
+				}
+				assertDevMcpAllowed(instance.mcpConfig);
+				await startDevMcpStdio(instance.devMcpDeps, instance.mcpConfig);
+				await new Promise<void>((resolve) => {
+					const shutdown = () => resolve();
+					process.once("SIGINT", shutdown);
+					process.once("SIGTERM", shutdown);
+					process.stdin.once("end", shutdown);
+					process.stdin.once("close", shutdown);
+				});
 				break;
 			}
 
