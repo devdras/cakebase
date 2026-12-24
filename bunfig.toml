@@ -5,13 +5,20 @@ ignorePatterns = [
 	"dist/",
 	"apps/*/dist/",
 	"apps/docs/src/generated-docs.ts",
+	"apps/web/src/embedded-site.ts",
 	"packages/server/src/admin-assets.ts",
 	"deploy/helm/cakebase/templates/",
 	"bun.lock",
 ]
 
 [lint]
-ignorePatterns = ["dist/", "apps/*/dist/", "packages/server/src/admin-assets.ts", "addons/"]
+ignorePatterns = [
+	"dist/",
+	"apps/*/dist/",
+	"apps/web/src/embedded-site.ts",
+	"packages/server/src/admin-assets.ts",
+	"addons/",
+]
 
 [lint.rules]
 "@typescript-eslint/no-explicit-any" = "off"

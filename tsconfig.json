@@ -16,6 +16,7 @@
 		{ "path": "packages/control-plane" },
 		{ "path": "apps/admin-ui" },
 		{ "path": "apps/docs" },
+		{ "path": "apps/web" },
 		{ "path": "examples/pocketbase-beszel-monitor" },
 		{ "path": "examples/pocketbase-realtime-blog" },
 		{ "path": "examples/supabase-slack-clone" },

@@ -79,6 +79,25 @@ api.example.com {
 	},
 };
 
+const CAKEY_LOGO_SVG = `<svg class="brand-cake-svg" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true">
+	<ellipse cx="32" cy="56" rx="22" ry="4" fill="rgba(255,106,181,0.22)"/>
+	<rect x="10" y="29" width="44" height="24" rx="10" fill="#ffe599" stroke="#f59e0b" stroke-width="2"/>
+	<rect x="11" y="39" width="42" height="5" rx="2.5" fill="#fff7ed" opacity="0.92"/>
+	<path d="M10 31c0-8 7-13 22-13s22 5 22 13c0 4-2.8 5.5-5 3.6-2-1.7-3.8 5.4-7.8 5.4-4 0-4.2-6-9.2-6s-4.5 5-8.5 5c-4 0-4.5-4.5-6.8-4.5-2.2 0-6.7 1.8-6.7-3.5z" fill="#ff7ac6"/>
+	<path d="M16 25c4-3.5 11-5 16-5" fill="none" stroke="#ffd1ec" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/>
+	<ellipse cx="32" cy="17" rx="8" ry="4.5" fill="#fff7ed"/>
+	<circle cx="32" cy="11" r="5.5" fill="#ff4d7d"/>
+	<circle cx="30" cy="9.2" r="1.6" fill="#ffd6e3"/>
+	<path d="M35 8c3-3 6-3 7.5-1-1.8 2.2-4.8 2.6-7.5 1z" fill="#5eead4"/>
+	<circle cx="24" cy="40.5" r="2.7" fill="#1e131a"/>
+	<circle cx="23.1" cy="39.5" r="1" fill="#ffffff"/>
+	<circle cx="40" cy="40.5" r="2.7" fill="#1e131a"/>
+	<circle cx="39.1" cy="39.5" r="1" fill="#ffffff"/>
+	<ellipse cx="18.5" cy="44" rx="3.2" ry="1.8" fill="#ff6ab5" opacity="0.5"/>
+	<ellipse cx="45.5" cy="44" rx="3.2" ry="1.8" fill="#ff6ab5" opacity="0.5"/>
+	<path d="M28 45.2c2.2 2.4 5.8 2.4 8 0" fill="none" stroke="#1e131a" stroke-width="2.2" stroke-linecap="round"/>
+</svg>`;
+
 function getInitialTheme(): "dark" | "light" {
 	try {
 		const saved = localStorage.getItem(THEME_KEY);
@@ -234,13 +253,14 @@ function mountDocsApp(): void {
 		<header class="topbar">
 			<div class="topbar-left">
 				<button type="button" class="icon-btn mobile-menu-btn" id="menu-toggle" aria-label="Toggle navigation">☰</button>
-				<a class="brand" href="/" data-nav-slug="${DOCS_PAGES[0]?.slug ?? "introduction"}">
-					<span class="brand-mark">C</span>
+				<a class="brand" href="/docs" data-nav-slug="${DOCS_PAGES[0]?.slug ?? "introduction"}">
+					${CAKEY_LOGO_SVG}
 					<span>Cakebase Docs</span>
 					<span class="brand-badge">Bun 1.5</span>
 				</a>
 			</div>
 			<div class="topbar-actions">
+				<a class="icon-btn home-link" href="/">Home</a>
 				<button type="button" class="search-trigger" id="search-open" aria-label="Search documentation">
 					<span class="search-label">Search docs…</span>
 					<span class="kbd">⌘K</span>
@@ -423,6 +443,16 @@ function mountDocsApp(): void {
 			<h1 class="page-title">${escapeHtml(page.title)}</h1>
 			<p class="page-summary">${escapeHtml(page.summary)}</p>
 			<div class="markdown-body">${page.html}</div>
+			<section class="feedback-bar" id="feedback-bar" aria-label="Page feedback">
+				<div class="feedback-prompt">
+					<span class="feedback-title">Was this page helpful?</span>
+					<div class="feedback-actions">
+						<button type="button" class="feedback-btn" data-helpful="true" aria-label="Yes, this page was helpful">👍 Yes</button>
+						<button type="button" class="feedback-btn" data-helpful="false" aria-label="No, this page needs improvement">👎 No</button>
+					</div>
+				</div>
+				<div class="feedback-status" id="feedback-status" aria-live="polite"></div>
+			</section>
 			<nav class="pager" aria-label="Page pagination">
 				${
 					prev
@@ -445,6 +475,47 @@ function mountDocsApp(): void {
 
 		mountEnvWidgets(articleEl);
 		enhanceCodeBlocks(articleEl);
+
+		const feedbackBar = articleEl.querySelector<HTMLElement>("#feedback-bar");
+		const feedbackStatus = articleEl.querySelector<HTMLElement>("#feedback-status");
+		if (feedbackBar && feedbackStatus) {
+			const buttons = feedbackBar.querySelectorAll<HTMLButtonElement>(".feedback-btn");
+			for (const btn of buttons) {
+				btn.addEventListener("click", async () => {
+					const helpful = btn.dataset.helpful === "true";
+					for (const b of buttons) {
+						b.disabled = true;
+						b.classList.toggle("selected", b === btn);
+					}
+					feedbackStatus.textContent = "Sending feedback…";
+					try {
+						const res = await fetch("/v1/rpc/site.submitDocsFeedback", {
+							method: "POST",
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify({ slug: page.slug, helpful }),
+						});
+						if (res.ok) {
+							const data = (await res.json()) as {
+								ok?: boolean;
+								result?: { helpfulCount?: number; notHelpfulCount?: number };
+							};
+							const h = data.result?.helpfulCount;
+							if (typeof h === "number") {
+								feedbackStatus.textContent = `Thanks! Baked your feedback into Cakebase (${h} helpful).`;
+							} else {
+								feedbackStatus.textContent = "Thanks for the feedback!";
+							}
+						} else {
+							feedbackStatus.textContent =
+								"Thanks for the feedback! (Running in standalone docs mode.)";
+						}
+					} catch {
+						feedbackStatus.textContent =
+							"Thanks for the feedback! (Running in standalone docs mode.)";
+					}
+				});
+			}
+		}
 
 		if (page.headings.length > 0) {
 			tocEl.innerHTML = `
