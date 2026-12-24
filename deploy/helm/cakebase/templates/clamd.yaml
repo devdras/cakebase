@@ -1,0 +1,48 @@
+{{- if .Values.clamd.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-clamd
+  labels:
+    app: {{ .Release.Name }}
+    role: clamd
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}
+      role: clamd
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}
+        role: clamd
+    spec:
+      containers:
+        - name: clamd
+          image: {{ .Values.clamd.image }}
+          ports:
+            - name: clamd
+              containerPort: {{ .Values.clamd.port }}
+          {{- with .Values.clamd.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-clamd
+  labels:
+    app: {{ .Release.Name }}
+    role: clamd
+spec:
+  type: ClusterIP
+  selector:
+    app: {{ .Release.Name }}
+    role: clamd
+  ports:
+    - name: clamd
+      port: {{ .Values.clamd.port }}
+      targetPort: {{ .Values.clamd.port }}
+{{- end }}

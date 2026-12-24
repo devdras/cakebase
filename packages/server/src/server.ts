@@ -15,6 +15,7 @@ import {
 import {
 	type BranchManager,
 	type CollectionSchema,
+	applyMigrations,
 	deleteRecord,
 	getRecord,
 	insertRecord,
@@ -140,6 +141,10 @@ export class CakebaseServer {
 	private readonly onShutdown?: () => Promise<void> | void;
 	private readonly router = new Router();
 	private readonly middlewares: Middleware[] = [];
+	private readonly daemonWorktrees = new Map<
+		string,
+		{ branch: string; worktreePath: string; registeredAt: string }
+	>();
 	private readonly startedAt = Date.now();
 
 	private bunServer: ReturnType<typeof Bun.serve> | null = null;
@@ -325,6 +330,87 @@ export class CakebaseServer {
 				}
 			},
 			{ tag: "health" },
+		);
+
+		// Shared local worktree daemon coordination endpoints
+		this.router.add(
+			"GET",
+			"/_daemon/status",
+			() =>
+				jsonResponse({
+					pid: process.pid,
+					uptimeMs: Date.now() - this.startedAt,
+					worktrees: Array.from(this.daemonWorktrees.values()),
+				}),
+			{ tag: "daemon" },
+		);
+
+		this.router.add(
+			"POST",
+			"/_daemon/register",
+			async (ctx) => {
+				const body = await readJsonBody(ctx.req);
+				const branch =
+					typeof body.branch === "string" && body.branch.trim()
+						? body.branch.trim()
+						: "main";
+				const worktreePath =
+					typeof body.worktreePath === "string" && body.worktreePath.trim()
+						? body.worktreePath.trim()
+						: branch;
+
+				const existing = await this.branchManager.listBranches();
+				if (!existing.some((b) => b.name === branch)) {
+					await this.branchManager.createBranch(branch, "main");
+				}
+				const conn = await this.branchManager.getConnection(branch);
+				await applyMigrations(conn, this.collections);
+
+				const entry = {
+					branch,
+					worktreePath,
+					registeredAt: new Date().toISOString(),
+				};
+				this.daemonWorktrees.set(worktreePath, entry);
+				return jsonResponse({
+					registered: true,
+					branch,
+					worktreePath,
+					worktrees: Array.from(this.daemonWorktrees.values()),
+				});
+			},
+			{ tag: "daemon" },
+		);
+
+		this.router.add(
+			"POST",
+			"/_daemon/unregister",
+			async (ctx) => {
+				const body = await readJsonBody(ctx.req);
+				const worktreePath =
+					typeof body.worktreePath === "string" && body.worktreePath.trim()
+						? body.worktreePath.trim()
+						: undefined;
+				const branch =
+					typeof body.branch === "string" && body.branch.trim()
+						? body.branch.trim()
+						: undefined;
+
+				if (worktreePath) {
+					this.daemonWorktrees.delete(worktreePath);
+				} else if (branch) {
+					for (const [key, entry] of this.daemonWorktrees.entries()) {
+						if (entry.branch === branch) {
+							this.daemonWorktrees.delete(key);
+						}
+					}
+				}
+				return jsonResponse({
+					unregistered: true,
+					remaining: this.daemonWorktrees.size,
+				});
+			},
+			{ tag: "daemon" },
 		);
 
 		// Admin Branch API (all | admin) — register before /_admin/* wildcard

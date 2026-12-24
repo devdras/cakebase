@@ -1,0 +1,20 @@
+{
+  "name": "@cakebase/control-plane",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@cakebase/core": "workspace:*",
+    "@cakebase/db": "workspace:*",
+    "@cakebase/queue": "workspace:*",
+    "@cakebase/rpc": "workspace:*",
+    "@cakebase/secrets": "workspace:*",
+    "zod": "^3.25.0"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "bun test"
+  }
+}

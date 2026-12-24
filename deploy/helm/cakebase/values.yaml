@@ -1,0 +1,46 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/cakebase/cakebase
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+mcp:
+  devEnabled: "false"
+  prodEnabled: "false"
+
+api:
+  replicas: 2
+  port: 8080
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+  resources: {}
+
+worker:
+  replicas: 1
+  resources: {}
+
+admin:
+  replicas: 1
+  port: 8081
+  serviceType: ClusterIP
+  networkPolicy:
+    enabled: true
+    allowedNamespaceLabel: "cakebase.io/admin-access"
+  resources: {}
+
+clamd:
+  enabled: true
+  image: clamav/clamav:1.4
+  port: 3310
+  resources: {}
+
+ingress:
+  enabled: true
+  className: nginx
+  host: api.example.com
+  annotations: {}
+  tls: []

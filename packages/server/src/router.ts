@@ -94,6 +94,9 @@ export class Router {
 		const normalizedMethod = method.toUpperCase();
 		const pathSegments = splitPath(pathname);
 
+		let bestMatch: RouteMatch | null = null;
+		let bestScore = -1;
+
 		for (const route of this.routeList) {
 			if (route.method !== normalizedMethod && route.method !== "*" && route.method !== "ALL") {
 				continue;
@@ -102,6 +105,8 @@ export class Router {
 			const params: Record<string, string> = {};
 			const routeSegments = route.segments;
 			let matched = true;
+			let score = route.method === normalizedMethod ? 10 : 0;
+			let hasWildcard = false;
 			let i = 0;
 
 			for (; i < routeSegments.length; i++) {
@@ -115,6 +120,8 @@ export class Router {
 					} catch {
 						params[paramName] = rest;
 					}
+					hasWildcard = true;
+					score += 1;
 					i = pathSegments.length;
 					break;
 				}
@@ -132,17 +139,26 @@ export class Router {
 					} catch {
 						params[paramName] = pathSeg;
 					}
-				} else if (routeSeg !== pathSeg) {
+					score += 20;
+				} else if (routeSeg === pathSeg) {
+					score += 30;
+				} else {
 					matched = false;
 					break;
 				}
 			}
 
 			if (matched && i === pathSegments.length) {
-				return { route, params };
+				if (!hasWildcard) {
+					score += 5;
+				}
+				if (score > bestScore) {
+					bestScore = score;
+					bestMatch = { route, params };
+				}
 			}
 		}
 
-		return null;
+		return bestMatch;
 	}
 }

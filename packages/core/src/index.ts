@@ -68,3 +68,31 @@ export {
 	type RpcRisk,
 	type RpcWorkflowDefinition,
 } from "@cakebase/rpc";
+
+export {
+	detectGitWorktree,
+	readDaemonState,
+	removeDaemonState,
+	runWorktreeDevDaemon,
+	sanitizeBranchLabel,
+	writeDaemonState,
+	type DaemonStartedServer,
+	type DaemonStateFile,
+	type GitWorktreeInfo,
+	type RunWorktreeDevDaemonOptions,
+	type RunWorktreeDevDaemonResult,
+} from "./daemon.ts";
+
+export {
+	readLinkConfig,
+	runLinkCommand,
+	runPromoteCommand,
+	runPullCommand,
+	type CloudFetchLike,
+	type LinkConfig,
+	type PromotionPlan,
+	type PullCommandResult,
+	type RunLinkCommandOptions,
+	type RunPromoteCommandOptions,
+	type RunPullCommandOptions,
+} from "./cli-cloud.ts";

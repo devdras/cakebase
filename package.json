@@ -12,7 +12,7 @@
     "test": "bun test",
     "typecheck": "turbo run typecheck",
     "lint": "oxlint --deny-warnings packages apps",
-    "build:ui": "bun --cwd apps/admin-ui run build && bun run scripts/embed-admin-ui.ts",
+    "build:ui": "bun run --cwd apps/admin-ui build && bun run scripts/embed-admin-ui.ts",
     "build:binary": "bun build --compile packages/core/src/cli.ts --outfile dist/cakebase"
   },
   "devDependencies": {

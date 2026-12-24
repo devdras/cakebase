@@ -3,7 +3,9 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { assertDevMcpAllowed, startDevMcpStdio } from "@cakebase/ai";
 import type { SecretScope } from "@cakebase/secrets";
 import type { ServerRole } from "@cakebase/server";
+import { runLinkCommand, runPromoteCommand, runPullCommand } from "./cli-cloud.ts";
 import { type CakebaseExportBundle, createCakebase } from "./create-cakebase.ts";
+import { runWorktreeDevDaemon } from "./daemon.ts";
 
 const VERSION = "0.1.0";
 
@@ -24,6 +26,9 @@ Usage:
   cakebase secrets rotate [--project=default]
   cakebase export [--branch=main] [--out=export.json]
   cakebase import <file.json> [--branch=main]
+  cakebase link --env <env> --url <url> [--token=<token>] [--branch=main]
+  cakebase pull [--env=<env>]
+  cakebase promote --from=<branch> --to=<branch> [--dry-run]
   cakebase mcp stdio [--data-dir=./.cakebase]
   cakebase --help | --version
 `;
@@ -116,7 +121,7 @@ async function main(): Promise<void> {
 		...(projectId ? { projectId } : {}),
 	};
 
-	if (command === "serve" || command === "dev") {
+	if (command === "serve") {
 		const instance = await createCakebase(commonOpts);
 		const addr = await instance.start();
 		process.stdout.write(
@@ -134,6 +139,75 @@ async function main(): Promise<void> {
 
 		process.on("SIGINT", () => void shutdown("SIGINT"));
 		process.on("SIGTERM", () => void shutdown("SIGTERM"));
+		return;
+	}
+
+	if (command === "dev") {
+		await runWorktreeDevDaemon({
+			cwd: process.cwd(),
+			port: port ?? 8080,
+			hostname: hostname ?? "127.0.0.1",
+			dataDir,
+			startServer: async (cfg) => {
+				const instance = await createCakebase({
+					...commonOpts,
+					port: cfg.port,
+					hostname: cfg.hostname,
+					dataDir: cfg.dataDir,
+				});
+				const addr = await instance.start();
+				return {
+					port: addr.port,
+					hostname: addr.hostname,
+					url: addr.url,
+					stop: () => instance.stop(),
+				};
+			},
+			onReady: (info) => {
+				process.stdout.write(
+					`cakebase dev (${info.role}) branch=${info.branch} url=${info.url} daemon=${info.daemonUrl}\n`,
+				);
+			},
+		});
+		return;
+	}
+
+	if (command === "link") {
+		const env = getStringFlag(flags, "env") ?? positionals[1];
+		const url = getStringFlag(flags, "url");
+		if (!env || !url) {
+			throw new Error("Usage: cakebase link --env <env> --url <url> [--token=<token>] [--branch=main]");
+		}
+		const result = runLinkCommand(process.cwd(), {
+			env,
+			url,
+			token: getStringFlag(flags, "token"),
+			branch: getStringFlag(flags, "branch"),
+		});
+		printJson(result);
+		return;
+	}
+
+	if (command === "pull") {
+		const result = await runPullCommand(process.cwd(), {
+			env: getStringFlag(flags, "env"),
+		});
+		printJson(result);
+		return;
+	}
+
+	if (command === "promote") {
+		const from = getStringFlag(flags, "from");
+		const to = getStringFlag(flags, "to");
+		if (!from || !to) {
+			throw new Error("Usage: cakebase promote --from=<branch> --to=<branch> [--dry-run]");
+		}
+		const result = await runPromoteCommand(process.cwd(), {
+			from,
+			to,
+			dryRun: Boolean(flags["dry-run"]),
+		});
+		printJson(result);
 		return;
 	}
 

@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-worker
+  labels:
+    app: {{ .Release.Name }}
+    role: worker
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}
+      role: worker
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}
+        role: worker
+    spec:
+      containers:
+        - name: worker
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["serve", "--role=worker"]
+          env:
+            - name: MCP_DEV_ENABLED
+              value: {{ .Values.mcp.devEnabled | default "false" | quote }}
+            - name: MCP_PROD_ENABLED
+              value: {{ .Values.mcp.prodEnabled | default "false" | quote }}
+            {{- if .Values.clamd.enabled }}
+            - name: CLAMD_HOST
+              value: "{{ .Release.Name }}-clamd"
+            - name: CLAMD_PORT
+              value: {{ .Values.clamd.port | quote }}
+            {{- end }}
+          {{- with .Values.worker.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}

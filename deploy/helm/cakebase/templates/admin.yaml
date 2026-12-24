@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-admin
+  labels:
+    app: {{ .Release.Name }}
+    role: admin
+spec:
+  replicas: {{ .Values.admin.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}
+      role: admin
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}
+        role: admin
+    spec:
+      containers:
+        - name: admin
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["serve", "--role=admin", "--port={{ .Values.admin.port }}"]
+          ports:
+            - name: admin
+              containerPort: {{ .Values.admin.port }}
+          env:
+            - name: MCP_DEV_ENABLED
+              value: {{ .Values.mcp.devEnabled | default "false" | quote }}
+            - name: MCP_PROD_ENABLED
+              value: {{ .Values.mcp.prodEnabled | default "false" | quote }}
+          {{- with .Values.admin.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-admin
+  labels:
+    app: {{ .Release.Name }}
+    role: admin
+spec:
+  type: {{ .Values.admin.serviceType }}
+  selector:
+    app: {{ .Release.Name }}
+    role: admin
+  ports:
+    - name: admin
+      port: {{ .Values.admin.port }}
+      targetPort: {{ .Values.admin.port }}
+{{- if .Values.admin.networkPolicy.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-admin-internal-only
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ .Release.Name }}
+      role: admin
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              {{ .Values.admin.networkPolicy.allowedNamespaceLabel }}: "true"
+      ports:
+        - protocol: TCP
+          port: {{ .Values.admin.port }}
+{{- end }}
