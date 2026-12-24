@@ -14,6 +14,13 @@
 		{ "path": "packages/server" },
 		{ "path": "packages/core" },
 		{ "path": "packages/control-plane" },
-		{ "path": "apps/admin-ui" }
+		{ "path": "apps/admin-ui" },
+		{ "path": "apps/docs" },
+		{ "path": "examples/pocketbase-beszel-monitor" },
+		{ "path": "examples/pocketbase-realtime-blog" },
+		{ "path": "examples/supabase-slack-clone" },
+		{ "path": "examples/supabase-saas-starter" },
+		{ "path": "examples/realtime-arena-game" },
+		{ "path": "examples/vps-5-dollar-deploy" }
 	]
 }

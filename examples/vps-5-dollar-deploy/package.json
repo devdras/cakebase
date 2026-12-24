@@ -1,0 +1,16 @@
+{
+	"name": "@cakebase/example-vps-deploy",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"dependencies": {
+		"@cakebase/core": "workspace:*",
+		"@cakebase/sdk": "workspace:*"
+	},
+	"scripts": {
+		"start:backend": "bun run src/server.ts",
+		"start:app": "bun run src/bff-app.ts",
+		"typecheck": "bun check -p tsconfig.json",
+		"test": "bun test"
+	}
+}

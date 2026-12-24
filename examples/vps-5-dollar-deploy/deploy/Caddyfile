@@ -1,0 +1,51 @@
+# ==============================================================================
+# Caddyfile — Automatic Let's Encrypt HTTPS for Cakebase on a $5 VPS
+# ==============================================================================
+# Replace `api.example.com` with your real DNS A/AAAA record pointing to the VPS.
+#
+# Access /_admin securely from your laptop via SSH tunnel:
+#   ssh -L 8080:127.0.0.1:8080 root@<VPS_IP>
+# Then open:
+#   http://127.0.0.1:8080/_admin
+# ==============================================================================
+
+api.example.com {
+	encode zstd gzip
+
+	# Security headers
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Block public internet access to /_admin*
+	# Only allow loopback, Tailscale (100.64.0.0/10), and private RFC1918 subnets.
+	@admin path /_admin /_admin/*
+	@admin_blocked {
+		path /_admin /_admin/*
+		not remote_ip 127.0.0.1 ::1 100.64.0.0/10 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+	}
+	handle @admin_blocked {
+		respond "Forbidden: access /_admin via SSH tunnel (ssh -L 8080:127.0.0.1:8080)" 403
+	}
+	handle @admin {
+		reverse_proxy 127.0.0.1:8080 {
+			flush_interval -1
+		}
+	}
+
+	# API, SSE live streams/logs, and native WebSockets
+	# Caddy automatically proxies WebSocket Upgrade / Connection headers.
+	# `flush_interval -1` disables response buffering so SSE streams flush immediately.
+	handle {
+		reverse_proxy 127.0.0.1:8080 {
+			flush_interval -1
+			health_uri /healthz
+			health_interval 30s
+			health_timeout 5s
+		}
+	}
+}

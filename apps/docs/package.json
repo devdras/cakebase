@@ -1,0 +1,13 @@
+{
+	"name": "@cakebase/docs",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"scripts": {
+		"build": "bun run build.ts",
+		"dev": "bun run build.ts && bun run serve.ts",
+		"serve": "bun run serve.ts",
+		"typecheck": "bun check -p tsconfig.json",
+		"test": "bun test"
+	}
+}

@@ -1,0 +1,40 @@
+[Unit]
+Description=Cakebase All-in-One Backend (66 MB Bun 1.5 AOT binary)
+Documentation=https://github.com/cakebase/cakebase
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cakebase
+Group=cakebase
+WorkingDirectory=/var/lib/cakebase
+
+EnvironmentFile=/etc/cakebase/env
+ExecStart=/usr/local/bin/cakebase serve --role=all --host=127.0.0.1 --port=8080 --data-dir=/var/lib/cakebase
+
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=20
+
+# Resource ceiling tailored for a $5/mo (1-2 GB RAM) VPS
+MemoryMax=512M
+LimitNOFILE=65536
+
+# Security hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/cakebase
+CapabilityBoundingSet=
+LockPersonality=true
+RestrictSUIDSGID=true
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=cakebase
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+mode = "appliance"
+role = "all"
+port = 8092
+hostname = "127.0.0.1"
+dialect = "sqlite"
+access_mode = "direct"
+collections_dir = "collections"
+data_dir = ".cakebase-blog"
+project_id = "pocketbase-realtime-blog"

@@ -1,0 +1,16 @@
+{
+	"name": "@cakebase/example-realtime-blog",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"dependencies": {
+		"@cakebase/core": "workspace:*",
+		"@cakebase/storage": "workspace:*",
+		"zod": "^3.25.0"
+	},
+	"scripts": {
+		"start": "bun run src/server.ts",
+		"typecheck": "bun check -p tsconfig.json",
+		"test": "bun test"
+	}
+}

@@ -911,19 +911,18 @@ export class CakebaseServer {
 		}
 
 		this.draining = false;
-		const self = this;
 		this.bunServer = Bun.serve<CakebaseWebSocketData>({
 			hostname: this.hostname,
 			port: this.port,
 			fetch: async (req, server) => {
 				if (req.headers.get("upgrade")?.toLowerCase() === "websocket") {
 					const url = new URL(req.url);
-					const wsMatch = self.wsRouter.match(url.pathname);
+					const wsMatch = this.wsRouter.match(url.pathname);
 					if (!wsMatch) {
 						return jsonResponse({ error: "WebSocket route not found" }, 404);
 					}
 					const requestContext = await resolveRequestContext(req, {
-						resolveCohortBranch: self.resolveCohortBranch,
+						resolveCohortBranch: this.resolveCohortBranch,
 					});
 					let state: Record<string, unknown> = {};
 					if (wsMatch.route.handlers.upgrade) {
@@ -954,23 +953,23 @@ export class CakebaseServer {
 					}
 					return undefined;
 				}
-				return self.fetch(req);
+				return this.fetch(req);
 			},
 			websocket: {
 				open: (ws) => {
-					const route = self.wsRouter.getByPattern(ws.data.routePattern);
+					const route = this.wsRouter.getByPattern(ws.data.routePattern);
 					void route?.handlers.open?.(ws);
 				},
 				message: (ws, message) => {
-					const route = self.wsRouter.getByPattern(ws.data.routePattern);
+					const route = this.wsRouter.getByPattern(ws.data.routePattern);
 					void route?.handlers.message?.(ws, message);
 				},
 				close: (ws, code, reason) => {
-					const route = self.wsRouter.getByPattern(ws.data.routePattern);
+					const route = this.wsRouter.getByPattern(ws.data.routePattern);
 					void route?.handlers.close?.(ws, code, reason);
 				},
 				drain: (ws) => {
-					const route = self.wsRouter.getByPattern(ws.data.routePattern);
+					const route = this.wsRouter.getByPattern(ws.data.routePattern);
 					route?.handlers.drain?.(ws);
 				},
 			},

@@ -1,0 +1,41 @@
+name = "posts"
+
+[[fields]]
+name = "title"
+type = "text"
+required = true
+
+[[fields]]
+name = "slug"
+type = "text"
+required = true
+unique = true
+
+[[fields]]
+name = "body"
+type = "text"
+required = true
+
+[[fields]]
+name = "status"
+type = "text"
+required = true
+defaultValue = "draft"
+
+[[fields]]
+name = "author_id"
+type = "text"
+required = true
+
+[[fields]]
+name = "hero_path"
+type = "text"
+
+[[indexes]]
+name = "idx_posts_status"
+fields = ["status"]
+
+[rls]
+read = "row.status == 'published' || row.author_id == auth.userId || hasRole('admin')"
+write = "input.author_id == auth.userId || hasRole('admin')"
+delete = "row.author_id == auth.userId || hasRole('admin')"

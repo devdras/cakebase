@@ -1,0 +1,49 @@
+# ==============================================================================
+# Alternative Docker Compose deployment for a $5/month VPS
+# Runs Cakebase + Caddy (auto-HTTPS + SSE flush + /_admin lockdown)
+# ==============================================================================
+services:
+  cakebase:
+    image: ghcr.io/cakebase/cakebase:latest
+    container_name: cakebase
+    restart: unless-stopped
+    command:
+      ["serve", "--role=all", "--host=0.0.0.0", "--port=8080", "--data-dir=/var/lib/cakebase"]
+    env_file:
+      - /etc/cakebase/env
+    volumes:
+      - cakebase_data:/var/lib/cakebase
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - internal
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: cakebase-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - cakebase
+    networks:
+      - internal
+
+volumes:
+  cakebase_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  internal:
+    driver: bridge

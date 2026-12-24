@@ -20,6 +20,62 @@
         "vite-plugin-solid": "^2.11.0",
       },
     },
+    "apps/docs": {
+      "name": "@cakebase/docs",
+      "version": "0.1.0",
+    },
+    "examples/pocketbase-beszel-monitor": {
+      "name": "@cakebase/example-beszel-monitor",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cakebase/core": "workspace:*",
+        "zod": "^3.25.0",
+      },
+    },
+    "examples/pocketbase-realtime-blog": {
+      "name": "@cakebase/example-realtime-blog",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cakebase/core": "workspace:*",
+        "@cakebase/storage": "workspace:*",
+        "zod": "^3.25.0",
+      },
+    },
+    "examples/realtime-arena-game": {
+      "name": "@cakebase/example-realtime-arena",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cakebase/core": "workspace:*",
+        "zod": "^3.25.0",
+      },
+    },
+    "examples/supabase-saas-starter": {
+      "name": "@cakebase/example-saas-starter",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cakebase/core": "workspace:*",
+        "@cakebase/sdk": "workspace:*",
+        "@cakebase/storage": "workspace:*",
+        "zod": "^3.25.0",
+      },
+    },
+    "examples/supabase-slack-clone": {
+      "name": "@cakebase/example-slack-clone",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cakebase/core": "workspace:*",
+        "@cakebase/sdk": "workspace:*",
+        "zod": "^3.25.0",
+      },
+    },
+    "examples/vps-5-dollar-deploy": {
+      "name": "@cakebase/example-vps-deploy",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cakebase/core": "workspace:*",
+        "@cakebase/sdk": "workspace:*",
+      },
+    },
     "packages/ai": {
       "name": "@cakebase/ai",
       "version": "0.1.0",
@@ -186,6 +242,20 @@
     "@cakebase/core": ["@cakebase/core@workspace:packages/core"],
 
     "@cakebase/db": ["@cakebase/db@workspace:packages/db"],
+
+    "@cakebase/docs": ["@cakebase/docs@workspace:apps/docs"],
+
+    "@cakebase/example-beszel-monitor": ["@cakebase/example-beszel-monitor@workspace:examples/pocketbase-beszel-monitor"],
+
+    "@cakebase/example-realtime-arena": ["@cakebase/example-realtime-arena@workspace:examples/realtime-arena-game"],
+
+    "@cakebase/example-realtime-blog": ["@cakebase/example-realtime-blog@workspace:examples/pocketbase-realtime-blog"],
+
+    "@cakebase/example-saas-starter": ["@cakebase/example-saas-starter@workspace:examples/supabase-saas-starter"],
+
+    "@cakebase/example-slack-clone": ["@cakebase/example-slack-clone@workspace:examples/supabase-slack-clone"],
+
+    "@cakebase/example-vps-deploy": ["@cakebase/example-vps-deploy@workspace:examples/vps-5-dollar-deploy"],
 
     "@cakebase/observability": ["@cakebase/observability@workspace:packages/observability"],
 

@@ -1,0 +1,25 @@
+name = "comments"
+
+[[fields]]
+name = "post_id"
+type = "text"
+required = true
+
+[[fields]]
+name = "author_id"
+type = "text"
+required = true
+
+[[fields]]
+name = "body"
+type = "text"
+required = true
+
+[[indexes]]
+name = "idx_comments_post_id"
+fields = ["post_id"]
+
+[rls]
+read = "true"
+write = "auth.userId != null && (input.author_id == auth.userId || hasRole('admin'))"
+delete = "auth.userId != null && (row.author_id == auth.userId || hasRole('admin'))"
