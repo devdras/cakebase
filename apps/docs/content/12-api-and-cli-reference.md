@@ -34,34 +34,38 @@ Pure lookup tables for the Cakebase CLI, HTTP/SSE/WebSocket routes, environment 
 
 ## HTTP, SSE & WebSocket Routes
 
-| Method / Protocol          | Path                                | Purpose                                                 |
-| -------------------------- | ----------------------------------- | ------------------------------------------------------- |
-| `GET`                      | `/healthz`                          | Liveness probe                                          |
-| `GET`                      | `/readyz`                           | Readiness probe                                         |
-| `GET`                      | `/_admin`                           | Embedded Admin UI SPA                                   |
-| `GET`                      | `/_admin/api/logs/stream`           | Live SSE log tail                                       |
-| `GET` / `POST`             | `/_admin/api/flags`                 | List / update OpenFeature flags                         |
-| `GET` / `POST`             | `/_admin/api/secrets`               | List secret metadata / store secret                     |
-| `GET`                      | `/_admin/api/i18n/namespaces`       | List i18n namespaces                                    |
-| `GET`                      | `/_admin/api/branches/diff?a=&b=`   | Diff two branches                                       |
-| `POST`                     | `/v1/auth/login` / `/register`      | Authenticate / register (`GET /v1/auth/me` for profile) |
-| `GET`                      | `/v1/collections`                   | List collection schemas                                 |
-| `GET` / `POST`             | `/v1/collections/:name`             | List / create records                                   |
-| `GET` / `PATCH` / `DELETE` | `/v1/collections/:name/:id`         | Read / update / delete a single record                  |
-| `POST`                     | `/v1/rpc/:name`                     | Invoke an explicit Zod-validated RPC                    |
-| `POST`                     | `/v1/workflows/:name/trigger`       | Trigger a durable workflow                              |
-| `POST`                     | `/v1/workflows/events/:event`       | Send an event to resume `step.waitForEvent`             |
-| `SSE GET`                  | `/v1/realtime/collections/:name`    | Collection change stream                                |
-| `WS`                       | `/ws/realtime`                      | Broadcast & channel WebSocket                           |
-| `POST`                     | `/ofrep/v1/evaluate/flags`          | OpenFeature OFREP flag evaluation (`/:key` for single)  |
-| `GET`                      | `/v1/i18n/:locale/:namespace`       | Fetch i18n bundle with fallback chain                   |
-| `GET`                      | `/v1/tours/active`                  | Active onboarding tours                                 |
-| `POST`                     | `/v1/otlp/logs` / `/v1/otlp/traces` | OTLP ingestion into `logs.db`                           |
-| `POST`                     | `/v1/telemetry/beacon`              | Browser `navigator.sendBeacon` telemetry                |
-| `GET` / `POST`             | `/v1/ai/prompts`                    | Versioned AI Gateway prompts                            |
-| `GET`                      | `/v1/storage/render`                | Signed `Bun.Image` resize endpoint                      |
-| `MCP`                      | `/_mcp/dev`                         | Dev MCP (hard-blocked in `NODE_ENV=production`)         |
-| `MCP`                      | `/_mcp/v1`                          | Prod MCP (`MCP_PROD_ENABLED=true`, JWT + RLS + HITL)    |
+| Method / Protocol          | Path                                | Purpose                                                                                                                                   |
+| -------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`                      | `/healthz`                          | Liveness probe                                                                                                                            |
+| `GET`                      | `/readyz`                           | Readiness probe                                                                                                                           |
+| `GET`                      | `/_admin`                           | Embedded Admin UI SPA                                                                                                                     |
+| `GET`                      | `/_admin/api/collections`           | List effective collections for the active branch (`x-cakebase-branch`)                                                                    |
+| `POST`                     | `/_admin/api/collections`           | Create a collection (`name`, `fields[]`, optional `rls`, `mcpExpose`, `indexes`), applies Track 2 migration (`201`)                       |
+| `PATCH`                    | `/_admin/api/collections/:name`     | Add new fields (`ALTER TABLE ADD COLUMN`) and update `rls` / `mcpExpose` / `indexes` (`200`)                                              |
+| `DELETE`                   | `/_admin/api/collections/:name`     | Drop a dynamic collection table and remove it from `_cakebase_collections` (`200`; blocks `_cakebase_*` with `400` and static with `409`) |
+| `GET`                      | `/_admin/api/logs/stream`           | Live SSE log tail                                                                                                                         |
+| `GET` / `POST`             | `/_admin/api/flags`                 | List / update OpenFeature flags                                                                                                           |
+| `GET` / `POST`             | `/_admin/api/secrets`               | List secret metadata / store secret                                                                                                       |
+| `GET`                      | `/_admin/api/i18n/namespaces`       | List i18n namespaces                                                                                                                      |
+| `GET`                      | `/_admin/api/branches/diff?a=&b=`   | Diff two branches                                                                                                                         |
+| `POST`                     | `/v1/auth/login` / `/register`      | Authenticate / register (`GET /v1/auth/me` for profile)                                                                                   |
+| `GET`                      | `/v1/collections`                   | List collection schemas                                                                                                                   |
+| `GET` / `POST`             | `/v1/collections/:name`             | List / create records                                                                                                                     |
+| `GET` / `PATCH` / `DELETE` | `/v1/collections/:name/:id`         | Read / update / delete a single record                                                                                                    |
+| `POST`                     | `/v1/rpc/:name`                     | Invoke an explicit Zod-validated RPC                                                                                                      |
+| `POST`                     | `/v1/workflows/:name/trigger`       | Trigger a durable workflow                                                                                                                |
+| `POST`                     | `/v1/workflows/events/:event`       | Send an event to resume `step.waitForEvent`                                                                                               |
+| `SSE GET`                  | `/v1/realtime/collections/:name`    | Collection change stream                                                                                                                  |
+| `WS`                       | `/ws/realtime`                      | Broadcast & channel WebSocket                                                                                                             |
+| `POST`                     | `/ofrep/v1/evaluate/flags`          | OpenFeature OFREP flag evaluation (`/:key` for single)                                                                                    |
+| `GET`                      | `/v1/i18n/:locale/:namespace`       | Fetch i18n bundle with fallback chain                                                                                                     |
+| `GET`                      | `/v1/tours/active`                  | Active onboarding tours                                                                                                                   |
+| `POST`                     | `/v1/otlp/logs` / `/v1/otlp/traces` | OTLP ingestion into `logs.db`                                                                                                             |
+| `POST`                     | `/v1/telemetry/beacon`              | Browser `navigator.sendBeacon` telemetry                                                                                                  |
+| `GET` / `POST`             | `/v1/ai/prompts`                    | Versioned AI Gateway prompts                                                                                                              |
+| `GET`                      | `/v1/storage/render`                | Signed `Bun.Image` resize endpoint                                                                                                        |
+| `MCP`                      | `/_mcp/dev`                         | Dev MCP (hard-blocked in `NODE_ENV=production`)                                                                                           |
+| `MCP`                      | `/_mcp/v1`                          | Prod MCP (`MCP_PROD_ENABLED=true`, JWT + RLS + HITL)                                                                                      |
 
 ## Environment Variables & Headers
 

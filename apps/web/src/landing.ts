@@ -6,10 +6,10 @@ export function renderLandingHtml(): string {
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>Cakebase — Your entire backend in one Bun binary</title>
+		<title>Cakebase — The Bun backend in one file</title>
 		<meta
 			name="description"
-			content="Database, auth, storage, realtime, and workflows — zero Docker locally, scales to Postgres & S3, runs on a $5 VPS."
+			content="Database, auth, storage, realtime, and an admin UI. Zero Docker locally, deploys on a $5 VPS."
 		/>
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="stylesheet" href="/styles.css" />
@@ -54,11 +54,11 @@ export function renderLandingHtml(): string {
 						</div>
 					</div>
 					<h1 class="hero-title">
-						Your entire backend <span class="accent-text">in one Bun binary.</span>
+						The Bun backend <span class="accent-text">in one file.</span>
 					</h1>
 					<p class="hero-sub">
-						Database, auth, storage, realtime, and workflows — zero Docker locally, scales to Postgres
-						&amp; S3, runs on a $5 VPS.
+						Database, auth, storage, realtime, and an admin UI. Zero Docker locally, deploys on a
+						$5 VPS.
 					</p>
 
 					<div class="install-bar" aria-label="Quick install command">
@@ -77,8 +77,8 @@ export function renderLandingHtml(): string {
 					</div>
 
 					<div class="hero-ctas">
-						<a class="btn btn-primary" href="/docs/quickstart">Start in 2 minutes →</a>
-						<a class="btn btn-secondary" href="/docs">Read the Docs</a>
+						<a class="btn btn-primary" href="/docs/quickstart">Quickstart →</a>
+						<a class="btn btn-secondary" href="/docs">Docs</a>
 					</div>
 				</div>
 
@@ -92,33 +92,33 @@ export function renderLandingHtml(): string {
 					<div class="benefits-grid">
 						<div class="benefit-card">
 							<span class="benefit-icon" aria-hidden="true">🗄️</span>
-							<h3>Database &amp; Branching</h3>
-							<p>3-file SQLite locally with instant copy-on-write branches. Swap to Postgres with one env var.</p>
+							<h3>Database</h3>
+							<p>SQLite locally, branching, swap to Postgres anytime.</p>
+						</div>
+						<div class="benefit-card">
+							<span class="benefit-icon" aria-hidden="true">🎛️</span>
+							<h3>Admin UI</h3>
+							<p>Visual collections, records, and logs at <code>/_admin</code>.</p>
 						</div>
 						<div class="benefit-card">
 							<span class="benefit-icon" aria-hidden="true">🔐</span>
-							<h3>Auth &amp; RLS</h3>
-							<p>Passwords, OAuth, passkeys, TOTP, orgs, and safe expression row-level security built in.</p>
+							<h3>Auth</h3>
+							<p>Passwords, OAuth, passkeys, TOTP, and RLS.</p>
 						</div>
 						<div class="benefit-card">
 							<span class="benefit-icon" aria-hidden="true">🖼️</span>
-							<h3>Storage &amp; Images</h3>
-							<p>Local disk or S3 uploads with malware quarantine and on-the-fly <code>Bun.Image</code> WebP resizing.</p>
+							<h3>Storage</h3>
+							<p>Disk or S3 uploads with image resizing.</p>
 						</div>
 						<div class="benefit-card">
 							<span class="benefit-icon" aria-hidden="true">⚡</span>
-							<h3>Realtime &amp; Workflows</h3>
-							<p>Native WebSockets, live SSE streams, queues, and durable <code>step.sleep</code> workflows.</p>
+							<h3>Realtime</h3>
+							<p>Native Bun WebSockets and live SSE streams.</p>
 						</div>
 						<div class="benefit-card">
-							<span class="benefit-icon" aria-hidden="true">🧩</span>
-							<h3>Binary or Library</h3>
-							<p>Run <code>cakebase serve</code> standalone or import <code>createCakebase()</code> into TypeScript.</p>
-						</div>
-						<div class="benefit-card">
-							<span class="benefit-icon" aria-hidden="true">🚀</span>
-							<h3>Runs on a $5 VPS</h3>
-							<p>Compiles to one 66 MB executable (~45 MB RAM). Self-host anywhere, zero lock-in.</p>
+							<span class="benefit-icon" aria-hidden="true">🔁</span>
+							<h3>Workflows</h3>
+							<p>Queues, cron jobs, and durable step retries.</p>
 						</div>
 					</div>
 				</div>
@@ -127,16 +127,16 @@ export function renderLandingHtml(): string {
 			<section class="section" id="quickstart">
 				<div class="container">
 					<div class="section-head">
-						<h2 class="section-title">From zero to connected in 3 steps</h2>
+						<h2 class="section-title">Quickstart in 3 steps</h2>
 					</div>
 
 					<div class="code-preview">
 						<div class="code-tabs" role="tablist" aria-label="Quickstart steps">
-							<button type="button" class="code-tab active" role="tab" aria-selected="true" data-step="schema">
-								1. Define schema
+							<button type="button" class="code-tab active" role="tab" aria-selected="true" data-step="start">
+								1. Start
 							</button>
-							<button type="button" class="code-tab" role="tab" aria-selected="false" data-step="run">
-								2. Run locally
+							<button type="button" class="code-tab" role="tab" aria-selected="false" data-step="collection">
+								2. Create collection
 							</button>
 							<button type="button" class="code-tab" role="tab" aria-selected="false" data-step="connect">
 								3. Connect Next.js
@@ -153,14 +153,14 @@ export function renderLandingHtml(): string {
 			<section class="section section-alt" id="playground">
 				<div class="container">
 					<div class="section-head">
-						<h2 class="section-title">Try it live — running on Cakebase</h2>
+						<h2 class="section-title">Live demo</h2>
 					</div>
 
 					<div class="playground-grid">
 						<div class="play-card">
 							<div class="play-card-head">
 								<div class="play-title-group">
-									<h3>Live Note Board</h3>
+									<h3>Note Board</h3>
 									<span class="ws-status"><span class="ws-dot"></span><span id="ws-status-text">Connecting…</span></span>
 								</div>
 								<button type="button" class="btn btn-secondary btn-sm" id="cheer-btn">Cheer 🎉</button>
@@ -173,15 +173,15 @@ export function renderLandingHtml(): string {
 										id="note-message"
 										class="input"
 										maxlength="160"
-										placeholder="Post a note for everyone online…"
+										placeholder="Say hello live…"
 										required
 									/>
 									<button type="submit" class="btn btn-primary btn-sm">Post</button>
 								</div>
 								<div class="note-meta-row">
-									<div class="swatch-row" role="radiogroup" aria-label="Frosting color">
-										<button type="button" class="swatch active" data-color="strawberry" aria-label="Strawberry pink"></button>
-										<button type="button" class="swatch" data-color="buttercream" aria-label="Buttercream gold"></button>
+									<div class="swatch-row" role="radiogroup" aria-label="Note color">
+										<button type="button" class="swatch active" data-color="strawberry" aria-label="Strawberry"></button>
+										<button type="button" class="swatch" data-color="buttercream" aria-label="Buttercream"></button>
 										<button type="button" class="swatch" data-color="mint" aria-label="Mint"></button>
 										<button type="button" class="swatch" data-color="peach" aria-label="Peach"></button>
 										<button type="button" class="swatch" data-color="blueberry" aria-label="Blueberry"></button>
@@ -191,32 +191,32 @@ export function renderLandingHtml(): string {
 										id="note-author"
 										class="input input-compact"
 										maxlength="32"
-										placeholder="Your name (optional)"
+										placeholder="Name (optional)"
 									/>
 								</div>
 							</form>
 
 							<div class="notes-board" id="notes-board" aria-live="polite">
-								<div class="note-empty">No notes yet. Say hello!</div>
+								<div class="note-empty">No notes yet.</div>
 							</div>
 						</div>
 
 						<div class="play-card">
 							<div class="play-card-head">
-								<h3>Ask the Docs</h3>
+								<h3>Search Docs</h3>
 							</div>
 							<form class="ask-form" id="ask-form">
 								<input
 									type="search"
 									id="ask-input"
 									class="input"
-									placeholder="Search $5 VPS, WebSockets, RLS…"
+									placeholder="$5 VPS, WebSocket, RLS…"
 									required
 								/>
 								<button type="submit" class="btn btn-primary btn-sm">Ask</button>
 							</form>
 							<div class="ask-results" id="ask-results" aria-live="polite">
-								<div class="note-empty">Try searching “$5 VPS” or “WebSocket”.</div>
+								<div class="note-empty">Try “$5 VPS” or “WebSocket”.</div>
 							</div>
 						</div>
 					</div>
@@ -226,49 +226,49 @@ export function renderLandingHtml(): string {
 			<section class="section" id="examples">
 				<div class="container">
 					<div class="section-head">
-						<h2 class="section-title">Built with Cakebase</h2>
+						<h2 class="section-title">Examples</h2>
 					</div>
 
 					<div class="examples-grid">
 						<a class="example-card" href="/docs/examples-showcase">
 							<span class="example-emoji" aria-hidden="true">📊</span>
 							<h3>Beszel Monitor</h3>
-							<p>Lightweight server metrics stored in WAL SQLite.</p>
+							<p>Server metrics in WAL SQLite.</p>
 						</a>
 						<a class="example-card" href="/docs/from-pocketbase">
 							<span class="example-emoji" aria-hidden="true">📝</span>
 							<h3>Realtime Blog CMS</h3>
-							<p>Collections, live SSE feeds, Markdown, and admin UI.</p>
+							<p>Collections, SSE feeds, and Markdown.</p>
 						</a>
 						<a class="example-card" href="/docs/from-supabase">
 							<span class="example-emoji" aria-hidden="true">💬</span>
 							<h3>Slack Clone</h3>
-							<p>Channels, threads, presence, and tenant AST RLS.</p>
+							<p>Channels, threads, presence, and RLS.</p>
 						</a>
 						<a class="example-card" href="/docs/examples-showcase">
 							<span class="example-emoji" aria-hidden="true">🚀</span>
 							<h3>SaaS Starter</h3>
-							<p>Auth, orgs, durable workflows, and encrypted secrets.</p>
+							<p>Auth, orgs, workflows, and secrets.</p>
 						</a>
 						<a class="example-card" href="/docs/realtime-and-games">
 							<span class="example-emoji" aria-hidden="true">🔮</span>
 							<h3>Neon Orb Arena</h3>
-							<p>Multiplayer rooms on native Bun WebSockets.</p>
+							<p>Multiplayer rooms on Bun WebSockets.</p>
 						</a>
 						<a class="example-card" href="/docs/deploy-5-dollar-vps">
 							<span class="example-emoji" aria-hidden="true">🖥️</span>
 							<h3>$5 VPS Deploy Kit</h3>
-							<p>One binary, systemd unit, and Caddy auto-HTTPS.</p>
+							<p>Single binary, systemd, and Caddy.</p>
 						</a>
 						<a class="example-card" href="/docs/examples-showcase#7-electron-sidecar-desktop-app-examples-electron-sidecar-app">
 							<span class="example-emoji" aria-hidden="true">⚡</span>
 							<h3>Electron Sidecar</h3>
-							<p>Offline-first desktop notes with compiled sidecar.</p>
+							<p>Offline desktop notes with sidecar.</p>
 						</a>
 						<a class="example-card" href="/docs/examples-showcase#8-in-process-bun-desktop-app-examples-bun-desktop-app">
 							<span class="example-emoji" aria-hidden="true">🪟</span>
 							<h3>Bun Desktop App</h3>
-							<p>In-process Library Mode with Electrobun windows.</p>
+							<p>In-process library mode with Electrobun.</p>
 						</a>
 					</div>
 				</div>
@@ -276,11 +276,8 @@ export function renderLandingHtml(): string {
 
 			<section class="section section-alt" id="waitlist">
 				<div class="container">
-					<div class="waitlist-card">
-						<h2 class="section-title">Cakebase Cloud</h2>
-						<p class="section-desc">
-							Self-host free forever, or join the waitlist for managed preview branches.
-						</p>
+					<div class="waitlist-row">
+						<span class="waitlist-label"><strong>Cakebase Cloud</strong> — managed preview branches.</span>
 						<form class="waitlist-form" id="waitlist-form">
 							<input
 								type="email"
@@ -289,10 +286,10 @@ export function renderLandingHtml(): string {
 								placeholder="you@awesome.dev"
 								required
 							/>
-							<button type="submit" class="btn btn-primary">Join Waitlist</button>
+							<button type="submit" class="btn btn-primary btn-sm">Join</button>
 						</form>
-						<div class="waitlist-status" id="waitlist-status" role="status" aria-live="polite"></div>
 					</div>
+					<div class="waitlist-status" id="waitlist-status" role="status" aria-live="polite"></div>
 				</div>
 			</section>
 		</main>
@@ -308,10 +305,9 @@ export function renderLandingHtml(): string {
 					<a href="/docs/quickstart">Quickstart</a>
 					<a href="/docs/examples-showcase">Examples</a>
 					<a href="/docs/deploy-5-dollar-vps">$5 VPS</a>
-					<a href="/docs/gotchas">Gotchas</a>
-					<a href="/_admin">Admin /_admin</a>
+					<a href="/_admin">Admin</a>
 				</div>
-				<div class="powered-badge">Powered by Cakebase • 66 MB Bun 1.5 binary</div>
+				<div class="powered-badge">Built on Bun 1.5</div>
 			</div>
 		</footer>
 

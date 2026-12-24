@@ -279,7 +279,7 @@ pre {
 }
 
 .cakey-button:hover .cakey-hero-svg {
-	filter: drop-shadow(0 10px 22px rgba(255, 122, 198, 0.42));
+	filter: drop-shadow(0 10px 22px rgba(200, 126, 48, 0.36));
 }
 
 .cakey-button.boing {
@@ -290,7 +290,7 @@ pre {
 	width: 132px;
 	height: 132px;
 	display: block;
-	filter: drop-shadow(0 8px 18px rgba(255, 122, 198, 0.25));
+	filter: drop-shadow(0 8px 18px rgba(184, 144, 96, 0.24));
 	transition: filter 0.2s ease;
 }
 
@@ -886,28 +886,37 @@ html[data-theme="light"] .tok-num {
 }
 
 /* Waitlist */
-.waitlist-card {
-	max-width: 560px;
-	margin: 0 auto;
-	padding: 28px 24px;
-	border-radius: 18px;
-	border: 1px solid color-mix(in srgb, var(--pink) 30%, var(--border));
-	background: var(--bg-elev);
-	text-align: center;
+.waitlist-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	flex-wrap: wrap;
+}
+
+.waitlist-label {
+	font-size: 15px;
+	color: var(--text-muted);
+}
+
+.waitlist-label strong {
+	color: var(--text);
 }
 
 .waitlist-form {
 	display: flex;
 	gap: 8px;
-	margin: 18px auto 10px;
-	max-width: 440px;
+	flex: 1;
+	max-width: 380px;
+	min-width: 240px;
 }
 
 .waitlist-status {
-	font-size: 13.5px;
+	font-size: 13px;
 	font-weight: 600;
 	color: var(--mint);
-	min-height: 20px;
+	margin-top: 8px;
+	min-height: 18px;
 }
 
 .waitlist-status.error {

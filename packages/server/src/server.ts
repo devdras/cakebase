@@ -10,11 +10,16 @@ import { type AuthService, evaluateRls, type FetchLike, type RlsContext } from "
 import {
 	type BranchManager,
 	type CollectionSchema,
+	type FieldDef,
+	type FieldType,
 	applyMigrations,
+	assertValidIdentifier,
 	deleteRecord,
 	getRecord,
+	getStoredCollections,
 	insertRecord,
 	listRecords,
+	quoteIdent,
 	updateRecord,
 } from "@cakebase/db";
 import type { AlertEngine, LogStreamBus, ObservabilityStore } from "@cakebase/observability";
@@ -105,6 +110,77 @@ function jsonResponse(
 			...extraHeaders,
 		},
 	});
+}
+
+const VALID_COLLECTION_FIELD_TYPES = new Set<FieldType>([
+	"text",
+	"integer",
+	"real",
+	"boolean",
+	"json",
+	"timestamp",
+]);
+
+const RESERVED_COLLECTION_FIELDS = new Set(["id", "tenant_id", "created_at", "updated_at"]);
+
+function parseFieldDefs(rawFields: unknown): { fields?: FieldDef[]; error?: string } {
+	if (rawFields === undefined) {
+		return { fields: [] };
+	}
+	if (!Array.isArray(rawFields)) {
+		return { error: "Field 'fields' must be an array" };
+	}
+	const seen = new Set<string>();
+	const fields: FieldDef[] = [];
+	for (let i = 0; i < rawFields.length; i++) {
+		const raw = rawFields[i];
+		if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+			return { error: `fields[${i}] must be an object` };
+		}
+		const obj = raw as Record<string, unknown>;
+		const name = typeof obj.name === "string" ? obj.name.trim() : "";
+		if (!name) {
+			return { error: `fields[${i}].name is required` };
+		}
+		try {
+			assertValidIdentifier(name, "field");
+		} catch (err) {
+			return { error: err instanceof Error ? err.message : `Invalid field name "${name}"` };
+		}
+		if (RESERVED_COLLECTION_FIELDS.has(name)) {
+			return { error: `Field "${name}" is reserved by Cakebase` };
+		}
+		if (seen.has(name)) {
+			return { error: `Duplicate field "${name}"` };
+		}
+		seen.add(name);
+		const type = typeof obj.type === "string" ? (obj.type.trim() as FieldType) : ("" as FieldType);
+		if (!VALID_COLLECTION_FIELD_TYPES.has(type)) {
+			return {
+				error: `Field "${name}" has invalid type "${String(obj.type)}". Allowed: text, integer, real, boolean, json, timestamp`,
+			};
+		}
+		const def: FieldDef = { name, type };
+		if (typeof obj.required === "boolean") def.required = obj.required;
+		if (typeof obj.unique === "boolean") def.unique = obj.unique;
+		if (obj.defaultValue !== undefined) {
+			def.defaultValue = obj.defaultValue as string | number | boolean | null;
+		}
+		fields.push(def);
+	}
+	return { fields };
+}
+
+function parseRlsObject(raw: unknown): CollectionSchema["rls"] | undefined {
+	if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+		return undefined;
+	}
+	const obj = raw as Record<string, unknown>;
+	const rls: NonNullable<CollectionSchema["rls"]> = {};
+	if (typeof obj.read === "string" && obj.read.trim()) rls.read = obj.read.trim();
+	if (typeof obj.write === "string" && obj.write.trim()) rls.write = obj.write.trim();
+	if (typeof obj.delete === "string" && obj.delete.trim()) rls.delete = obj.delete.trim();
+	return Object.keys(rls).length > 0 ? rls : undefined;
 }
 
 async function readJsonBody(req: Request): Promise<Record<string, unknown>> {
@@ -276,8 +352,25 @@ export class CakebaseServer {
 		return this.bunServer.publish(topic, data);
 	}
 
-	private getCollectionSchema(name: string): CollectionSchema | undefined {
-		return this.collections.find((c) => c.name === name);
+	private async getEffectiveCollections(branch: string): Promise<CollectionSchema[]> {
+		const conn = await this.branchManager.getConnection(branch);
+		const stored = await getStoredCollections(conn);
+		const merged = new Map<string, CollectionSchema>();
+		for (const col of this.collections) {
+			merged.set(col.name, col);
+		}
+		for (const col of stored) {
+			merged.set(col.name, col);
+		}
+		return Array.from(merged.values()).sort((a, b) => a.name.localeCompare(b.name));
+	}
+
+	private async getCollectionSchema(
+		branch: string,
+		name: string,
+	): Promise<CollectionSchema | undefined> {
+		const cols = await this.getEffectiveCollections(branch);
+		return cols.find((c) => c.name === name);
 	}
 
 	private async buildRlsContext(
@@ -605,6 +698,213 @@ export class CakebaseServer {
 			{ roles: adminRoles, tag: "admin-secrets" },
 		);
 
+		// Admin Collections API (all | admin) — PocketBase-style dynamic schema builder
+		this.router.add(
+			"GET",
+			"/_admin/api/collections",
+			async (ctx) => {
+				const collections = await this.getEffectiveCollections(ctx.requestContext.branch);
+				return jsonResponse({ collections });
+			},
+			{ roles: adminRoles, tag: "admin-collections" },
+		);
+
+		this.router.add(
+			"POST",
+			"/_admin/api/collections",
+			async (ctx) => {
+				const body = await readJsonBody(ctx.req);
+				const name = typeof body.name === "string" ? body.name.trim() : "";
+				if (!name) {
+					return jsonResponse({ error: "Field 'name' is required" }, 400);
+				}
+				try {
+					assertValidIdentifier(name, "collection");
+				} catch (err) {
+					return jsonResponse(
+						{ error: err instanceof Error ? err.message : "Invalid collection name" },
+						400,
+					);
+				}
+				if (name.startsWith("_cakebase_")) {
+					return jsonResponse(
+						{ error: "Collection names starting with '_cakebase_' are reserved" },
+						400,
+					);
+				}
+
+				const branch = ctx.requestContext.branch;
+				const existing = await this.getEffectiveCollections(branch);
+				if (existing.some((c) => c.name === name)) {
+					return jsonResponse({ error: `Collection "${name}" already exists` }, 409);
+				}
+
+				const parsedFields = parseFieldDefs(body.fields);
+				if (parsedFields.error) {
+					return jsonResponse({ error: parsedFields.error }, 400);
+				}
+
+				const newCollection: CollectionSchema = {
+					name,
+					fields: parsedFields.fields ?? [],
+				};
+				const rls = parseRlsObject(body.rls);
+				if (rls) newCollection.rls = rls;
+				if (typeof body.mcpExpose === "boolean") newCollection.mcpExpose = body.mcpExpose;
+				if (Array.isArray(body.indexes)) {
+					newCollection.indexes = body.indexes as CollectionSchema["indexes"];
+				}
+
+				const conn = await this.branchManager.getConnection(branch);
+				let plan: Awaited<ReturnType<typeof applyMigrations>>;
+				try {
+					plan = await applyMigrations(conn, [newCollection]);
+				} catch (err) {
+					return jsonResponse(
+						{ error: err instanceof Error ? err.message : "Failed to apply collection migration" },
+						400,
+					);
+				}
+				return jsonResponse({ collection: newCollection, plan }, 201);
+			},
+			{ roles: adminRoles, tag: "admin-collections" },
+		);
+
+		this.router.add(
+			"PATCH",
+			"/_admin/api/collections/:name",
+			async (ctx) => {
+				const name = ctx.params.name;
+				try {
+					assertValidIdentifier(name, "collection");
+				} catch (err) {
+					return jsonResponse(
+						{ error: err instanceof Error ? err.message : "Invalid collection name" },
+						400,
+					);
+				}
+				if (name.startsWith("_cakebase_")) {
+					return jsonResponse({ error: "Cannot modify internal Cakebase tables" }, 400);
+				}
+
+				const branch = ctx.requestContext.branch;
+				const existingList = await this.getEffectiveCollections(branch);
+				const current = existingList.find((c) => c.name === name);
+				if (!current) {
+					return jsonResponse({ error: `Collection "${name}" not found` }, 404);
+				}
+
+				const body = await readJsonBody(ctx.req);
+				const mergedFields: FieldDef[] = [...current.fields];
+				if (body.fields !== undefined) {
+					const parsedFields = parseFieldDefs(body.fields);
+					if (parsedFields.error) {
+						return jsonResponse({ error: parsedFields.error }, 400);
+					}
+					for (const field of parsedFields.fields ?? []) {
+						const existingField = mergedFields.find((f) => f.name === field.name);
+						if (!existingField) {
+							mergedFields.push(field);
+						} else if (existingField.type !== field.type) {
+							return jsonResponse(
+								{
+									error: `Cannot change type of existing field "${field.name}" from "${existingField.type}" to "${field.type}"`,
+								},
+								400,
+							);
+						}
+					}
+				}
+
+				const updated: CollectionSchema = {
+					...current,
+					fields: mergedFields,
+				};
+				if ("rls" in body) {
+					const rls = parseRlsObject(body.rls);
+					if (rls) updated.rls = rls;
+					else delete updated.rls;
+				}
+				if (typeof body.mcpExpose === "boolean") {
+					updated.mcpExpose = body.mcpExpose;
+				}
+				if (Array.isArray(body.indexes)) {
+					updated.indexes = body.indexes as CollectionSchema["indexes"];
+				}
+
+				const conn = await this.branchManager.getConnection(branch);
+				let plan: Awaited<ReturnType<typeof applyMigrations>>;
+				try {
+					plan = await applyMigrations(conn, [updated]);
+					// applyMigrations skips upserting _cakebase_collections when there are no DDL changes,
+					// so persist metadata-only updates (RLS, mcpExpose, indexes) explicitly.
+					if (plan.track1Pending.length === 0 && plan.actions.length === 0) {
+						const now = new Date().toISOString();
+						const schemaJson = JSON.stringify(updated);
+						const existingRow = await conn.query<{ name: string }>(
+							"SELECT name FROM _cakebase_collections WHERE name = ?",
+							[updated.name],
+						);
+						if (existingRow.rows.length > 0) {
+							await conn.execute(
+								"UPDATE _cakebase_collections SET schema_json = ?, updated_at = ? WHERE name = ?",
+								[schemaJson, now, updated.name],
+							);
+						} else {
+							await conn.execute(
+								"INSERT INTO _cakebase_collections (name, schema_json, updated_at) VALUES (?, ?, ?)",
+								[updated.name, schemaJson, now],
+							);
+						}
+					}
+				} catch (err) {
+					return jsonResponse(
+						{ error: err instanceof Error ? err.message : "Failed to update collection" },
+						400,
+					);
+				}
+				return jsonResponse({ collection: updated, plan });
+			},
+			{ roles: adminRoles, tag: "admin-collections" },
+		);
+
+		this.router.add(
+			"DELETE",
+			"/_admin/api/collections/:name",
+			async (ctx) => {
+				const name = ctx.params.name;
+				try {
+					assertValidIdentifier(name, "collection");
+				} catch (err) {
+					return jsonResponse(
+						{ error: err instanceof Error ? err.message : "Invalid collection name" },
+						400,
+					);
+				}
+				if (name.startsWith("_cakebase_")) {
+					return jsonResponse({ error: "Cannot delete internal Cakebase tables" }, 400);
+				}
+				if (this.collections.some((c) => c.name === name)) {
+					return jsonResponse(
+						{ error: `Collection "${name}" is statically configured and cannot be deleted` },
+						409,
+					);
+				}
+
+				const branch = ctx.requestContext.branch;
+				const conn = await this.branchManager.getConnection(branch);
+				const stored = await getStoredCollections(conn);
+				if (!stored.some((c) => c.name === name)) {
+					return jsonResponse({ error: `Collection "${name}" not found` }, 404);
+				}
+
+				await conn.execute(`DROP TABLE IF EXISTS ${quoteIdent(name, conn.dialect)}`);
+				await conn.execute("DELETE FROM _cakebase_collections WHERE name = ?", [name]);
+				return jsonResponse({ deleted: true, name });
+			},
+			{ roles: adminRoles, tag: "admin-collections" },
+		);
+
 		// Embedded Admin UI assets (all | admin)
 		const handleAdminAsset: RouteHandler = (ctx) => {
 			const res = serveAdminAsset(ctx.url.pathname, ctx.req);
@@ -619,7 +919,10 @@ export class CakebaseServer {
 		this.router.add(
 			"GET",
 			"/v1/collections",
-			() => jsonResponse({ collections: this.collections }),
+			async (ctx) =>
+				jsonResponse({
+					collections: await this.getEffectiveCollections(ctx.requestContext.branch),
+				}),
 			{ roles: apiRoles, tag: "collections" },
 		);
 
@@ -630,7 +933,7 @@ export class CakebaseServer {
 				const conn = await this.branchManager.getConnection(ctx.requestContext.branch);
 				const limit = parseOptionalInt(ctx.url.searchParams.get("limit"));
 				const offset = parseOptionalInt(ctx.url.searchParams.get("offset"));
-				const schema = this.getCollectionSchema(ctx.params.name);
+				const schema = await this.getCollectionSchema(ctx.requestContext.branch, ctx.params.name);
 				const records = await listRecords(conn, ctx.params.name, ctx.requestContext.tenantId, {
 					...(limit !== undefined ? { limit } : {}),
 					...(offset !== undefined ? { offset } : {}),
@@ -657,7 +960,7 @@ export class CakebaseServer {
 			async (ctx) => {
 				const conn = await this.branchManager.getConnection(ctx.requestContext.branch);
 				const body = await readJsonBody(ctx.req);
-				const schema = this.getCollectionSchema(ctx.params.name);
+				const schema = await this.getCollectionSchema(ctx.requestContext.branch, ctx.params.name);
 				if (schema?.rls?.write) {
 					const rlsCtx = await this.buildRlsContext(
 						ctx.req,
@@ -698,7 +1001,7 @@ export class CakebaseServer {
 				if (!record) {
 					return jsonResponse({ error: "Not Found" }, 404);
 				}
-				const schema = this.getCollectionSchema(ctx.params.name);
+				const schema = await this.getCollectionSchema(ctx.requestContext.branch, ctx.params.name);
 				if (schema?.rls?.read) {
 					const rlsCtx = await this.buildRlsContext(
 						ctx.req,
@@ -721,7 +1024,7 @@ export class CakebaseServer {
 			async (ctx) => {
 				const conn = await this.branchManager.getConnection(ctx.requestContext.branch);
 				const body = await readJsonBody(ctx.req);
-				const schema = this.getCollectionSchema(ctx.params.name);
+				const schema = await this.getCollectionSchema(ctx.requestContext.branch, ctx.params.name);
 				if (schema?.rls?.write) {
 					const existing = await getRecord(
 						conn,
@@ -771,7 +1074,7 @@ export class CakebaseServer {
 			"/v1/collections/:name/:id",
 			async (ctx) => {
 				const conn = await this.branchManager.getConnection(ctx.requestContext.branch);
-				const schema = this.getCollectionSchema(ctx.params.name);
+				const schema = await this.getCollectionSchema(ctx.requestContext.branch, ctx.params.name);
 				if (schema?.rls?.delete) {
 					const existing = await getRecord(
 						conn,

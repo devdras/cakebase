@@ -269,4 +269,194 @@ describe("CakebaseServer", () => {
 			await server.stop();
 		}
 	});
+
+	test("supports PocketBase-style dynamic collections API with branch isolation and live RLS", async () => {
+		const { server } = await createTestServer("all");
+		try {
+			// Blocks internal _cakebase_ prefix & invalid identifiers
+			const badPrefix = await server.fetch(
+				new Request("http://localhost/_admin/api/collections", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ name: "_cakebase_evil", fields: [] }),
+				}),
+			);
+			expect(badPrefix.status).toBe(400);
+
+			const badName = await server.fetch(
+				new Request("http://localhost/_admin/api/collections", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ name: "drop table;", fields: [] }),
+				}),
+			);
+			expect(badName.status).toBe(400);
+
+			// Create collection on main
+			const createCol = await server.fetch(
+				new Request("http://localhost/_admin/api/collections", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({
+						name: "todos",
+						fields: [
+							{ name: "title", type: "text", required: true },
+							{ name: "done", type: "boolean", defaultValue: false },
+						],
+						mcpExpose: true,
+					}),
+				}),
+			);
+			expect(createCol.status).toBe(201);
+			const createdCol = (await createCol.json()) as { collection: CollectionSchema };
+			expect(createdCol.collection.name).toBe("todos");
+			expect(createdCol.collection.mcpExpose).toBe(true);
+
+			// Duplicate rejected
+			const dupCol = await server.fetch(
+				new Request("http://localhost/_admin/api/collections", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ name: "todos", fields: [] }),
+				}),
+			);
+			expect(dupCol.status).toBe(409);
+
+			// Visible in both /_admin/api/collections and /v1/collections
+			const adminList = (await (
+				await server.fetch(new Request("http://localhost/_admin/api/collections"))
+			).json()) as { collections: CollectionSchema[] };
+			expect(adminList.collections.map((c) => c.name)).toContain("todos");
+
+			const publicList = (await (
+				await server.fetch(new Request("http://localhost/v1/collections"))
+			).json()) as { collections: CollectionSchema[] };
+			expect(publicList.collections.map((c) => c.name)).toContain("todos");
+
+			// CRUD works immediately against newly created table
+			const insertRes = await server.fetch(
+				new Request("http://localhost/v1/collections/todos", {
+					method: "POST",
+					headers: { "content-type": "application/json", "x-cakebase-tenant": "acme" },
+					body: JSON.stringify({ title: "Ship dynamic collections", done: false }),
+				}),
+			);
+			expect(insertRes.status).toBe(201);
+			const row = (await insertRes.json()) as { data: { id: string; title: string } };
+			expect(row.data.title).toBe("Ship dynamic collections");
+
+			// Patch adds a column and sets live RLS policy
+			const patchCol = await server.fetch(
+				new Request("http://localhost/_admin/api/collections/todos", {
+					method: "PATCH",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({
+						fields: [{ name: "priority", type: "integer", defaultValue: 1 }],
+						rls: { write: "false" },
+					}),
+				}),
+			);
+			expect(patchCol.status).toBe(200);
+
+			// New RLS policy takes effect immediately
+			const blockedInsert = await server.fetch(
+				new Request("http://localhost/v1/collections/todos", {
+					method: "POST",
+					headers: { "content-type": "application/json", "x-cakebase-tenant": "acme" },
+					body: JSON.stringify({ title: "Blocked", priority: 2 }),
+				}),
+			);
+			expect(blockedInsert.status).toBe(403);
+
+			// Clear write RLS and confirm new column works
+			const clearRls = await server.fetch(
+				new Request("http://localhost/_admin/api/collections/todos", {
+					method: "PATCH",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ rls: {} }),
+				}),
+			);
+			expect(clearRls.status).toBe(200);
+			const withPriority = await server.fetch(
+				new Request("http://localhost/v1/collections/todos", {
+					method: "POST",
+					headers: { "content-type": "application/json", "x-cakebase-tenant": "acme" },
+					body: JSON.stringify({ title: "Allowed", priority: 3 }),
+				}),
+			);
+			expect(withPriority.status).toBe(201);
+
+			// Branch isolation: create a branch from main, then create branch-only collection
+			const mkBranch = await server.fetch(
+				new Request("http://localhost/_admin/api/branches", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ name: "feat-notes", parentBranch: "main" }),
+				}),
+			);
+			expect(mkBranch.status).toBe(201);
+
+			const createBranchCol = await server.fetch(
+				new Request("http://localhost/_admin/api/collections", {
+					method: "POST",
+					headers: {
+						"content-type": "application/json",
+						"x-cakebase-branch": "feat-notes",
+					},
+					body: JSON.stringify({
+						name: "notes",
+						fields: [{ name: "body", type: "text" }],
+					}),
+				}),
+			);
+			expect(createBranchCol.status).toBe(201);
+
+			const mainAfter = (await (
+				await server.fetch(new Request("http://localhost/v1/collections"))
+			).json()) as { collections: CollectionSchema[] };
+			expect(mainAfter.collections.map((c) => c.name)).not.toContain("notes");
+
+			const branchAfter = (await (
+				await server.fetch(
+					new Request("http://localhost/v1/collections", {
+						headers: { "x-cakebase-branch": "feat-notes" },
+					}),
+				)
+			).json()) as { collections: CollectionSchema[] };
+			expect(branchAfter.collections.map((c) => c.name)).toContain("notes");
+
+			// Block deleting _cakebase_* and static collection
+			const delInternal = await server.fetch(
+				new Request("http://localhost/_admin/api/collections/_cakebase_migrations", {
+					method: "DELETE",
+				}),
+			);
+			expect(delInternal.status).toBe(400);
+
+			const delStatic = await server.fetch(
+				new Request("http://localhost/_admin/api/collections/posts", {
+					method: "DELETE",
+				}),
+			);
+			expect(delStatic.status).toBe(409);
+
+			// Delete dynamic collection removes it from list and table
+			const delTodos = await server.fetch(
+				new Request("http://localhost/_admin/api/collections/todos", {
+					method: "DELETE",
+				}),
+			);
+			expect(delTodos.status).toBe(200);
+
+			const finalList = (await (
+				await server.fetch(new Request("http://localhost/v1/collections"))
+			).json()) as { collections: CollectionSchema[] };
+			expect(finalList.collections.map((c) => c.name)).not.toContain("todos");
+
+			const readDeleted = await server.fetch(new Request("http://localhost/v1/collections/todos"));
+			expect(readDeleted.status).toBe(404);
+		} finally {
+			await server.stop();
+		}
+	});
 });

@@ -6,44 +6,32 @@ const INSTALL_COMMANDS: Record<string, string> = {
 };
 
 const QUICKSTART_STEPS: Record<string, string> = {
-	schema: `# collections/todos.toml
-name = "todos"
-
-[[fields]]
-name = "title"
-type = "text"
-required = true
-
-[[fields]]
-name = "done"
-type = "boolean"
-defaultValue = false
-
-[rls]
-read = "owner_id == auth.userId"
-write = "owner_id == auth.userId"`,
-	run: `# Start Cakebase locally (zero Docker, 3-file WAL SQLite)
-$ cakebase dev --port=8080 --data-dir=./.cakebase
+	start: `# Start Cakebase locally (zero Docker, 3-file SQLite)
+$ cakebase dev
 
 # Admin UI:  http://127.0.0.1:8080/_admin
 # REST API:  http://127.0.0.1:8080/v1/collections/todos
 # Realtime:  ws://127.0.0.1:8080/ws`,
-	connect: `// lib/cakebase.ts (Next.js Server Components & Actions)
+	collection: `# Open http://127.0.0.1:8080/_admin
+# Click "+ New Collection" → name it "todos"
+# Add fields:
+#   - title   (text, required)
+#   - done    (boolean, default: false)
+#
+# REST endpoints & realtime SSE/WS are live immediately.
+# Or use the API directly:
+curl -X POST http://127.0.0.1:8080/v1/collections/todos \\
+  -H "Content-Type: application/json" \\
+  -d '{"title": "Ship it", "done": false}'`,
+	connect: `// lib/cakebase.ts
 import { createServerClient } from "@cakebase/sdk/server";
 
-export const cakebase = createServerClient({
+export const cb = createServerClient({
 	baseUrl: process.env.CAKEBASE_URL!,
 	proxySecret: process.env.CAKEBASE_PROXY_SECRET,
 });
 
-// proxy.ts (Next.js 16 proxy adapter)
-import { createNextProxy } from "@cakebase/sdk/proxy";
-
-export const proxy = createNextProxy({
-	targetUrl: process.env.CAKEBASE_URL!,
-	pathPrefix: "/api/cakebase",
-	proxySecret: process.env.CAKEBASE_PROXY_SECRET,
-});`,
+const { records } = await cb.collection("todos").list();`,
 };
 
 const TOAST_MESSAGES = [
@@ -203,18 +191,18 @@ function init(): void {
 	// 3-tab Quickstart code preview
 	const stepCode = document.getElementById("step-code");
 	const stepCopyBtn = document.getElementById("step-copy") as HTMLButtonElement | null;
-	let activeStepKey = "schema";
+	let activeStepKey = "start";
 
 	const renderStep = (key: string) => {
 		activeStepKey = key;
-		const code = QUICKSTART_STEPS[key] ?? QUICKSTART_STEPS.schema;
+		const code = QUICKSTART_STEPS[key] ?? QUICKSTART_STEPS.start;
 		if (stepCode) stepCode.innerHTML = highlightCode(code);
 	};
-	renderStep("schema");
+	renderStep("start");
 
 	for (const tab of document.querySelectorAll<HTMLButtonElement>(".code-tab")) {
 		tab.addEventListener("click", () => {
-			const key = tab.dataset.step ?? "schema";
+			const key = tab.dataset.step ?? "start";
 			for (const t of document.querySelectorAll<HTMLButtonElement>(".code-tab")) {
 				const selected = t === tab;
 				t.classList.toggle("active", selected);
@@ -224,7 +212,7 @@ function init(): void {
 		});
 	}
 	stepCopyBtn?.addEventListener("click", () => {
-		void copyText(QUICKSTART_STEPS[activeStepKey] ?? QUICKSTART_STEPS.schema, stepCopyBtn);
+		void copyText(QUICKSTART_STEPS[activeStepKey] ?? QUICKSTART_STEPS.start, stepCopyBtn);
 	});
 
 	// Live WebSocket Note Board
