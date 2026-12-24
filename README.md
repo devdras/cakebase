@@ -34,11 +34,11 @@ bun run build:binary     # bun compile packages/core/src/cli.ts --outfile dist/c
 
 ## Download Prebuilt Binaries
 
-Prebuilt binaries for **Linux** (`x64`, `arm64`), **macOS** (`arm64`, `x64`), and **Windows** (`x64`) are published on [GitHub Releases](https://github.com/devdras/cakebase/releases):
+Prebuilt binaries for **Linux** (`x64`, `arm64`), **macOS** (`Apple Silicon / darwin-arm64`), and **Windows** (`x64`) are published on [GitHub Releases](https://github.com/devdras/cakebase/releases):
 
 ```bash
-# macOS (Apple Silicon) / Linux (x64)
-# Replace TAG (e.g. v0.1.0) and TARGET (darwin-arm64, darwin-x64, linux-x64, linux-arm64)
+# macOS (Apple Silicon) / Linux (x64, arm64)
+# Replace TAG (e.g. v0.1.0) and TARGET (darwin-arm64, linux-x64, linux-arm64)
 curl -fsSL "https://github.com/devdras/cakebase/releases/latest/download/cakebase-v0.1.0-darwin-arm64.tar.gz" | tar -xz
 ./cakebase --version
 ```

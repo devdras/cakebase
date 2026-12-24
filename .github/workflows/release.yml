@@ -26,32 +26,18 @@ jobs:
             os: ubuntu-latest
             archive: tar.gz
             ext: ""
-            cross_target: ""
-            smoke: true
           - target: linux-arm64
             os: ubuntu-24.04-arm
             archive: tar.gz
             ext: ""
-            cross_target: ""
-            smoke: true
           - target: darwin-arm64
             os: macos-latest
             archive: tar.gz
             ext: ""
-            cross_target: ""
-            smoke: true
-          - target: darwin-x64
-            os: macos-latest
-            archive: tar.gz
-            ext: ""
-            cross_target: bun-darwin-x64
-            smoke: false
           - target: windows-x64
             os: windows-latest
             archive: zip
             ext: ".exe"
-            cross_target: ""
-            smoke: true
     steps:
       - uses: actions/checkout@v4
 
@@ -76,18 +62,13 @@ jobs:
         run: |
           mkdir -p dist release
           OUTFILE="dist/cakebase${{ matrix.ext }}"
-          if [ -n "${{ matrix.cross_target }}" ]; then
-            bun build --compile --target="${{ matrix.cross_target }}" packages/core/src/cli.ts --outfile "$OUTFILE"
-          else
-            if ! bun compile --aot-allow-code-from-disk packages/core/src/cli.ts --outfile "$OUTFILE"; then
-              echo "::warning::bun compile --aot failed on ${{ matrix.target }}; falling back to bun build --compile"
-              bun build --compile packages/core/src/cli.ts --outfile "$OUTFILE"
-            fi
+          if ! bun compile --aot-allow-code-from-disk packages/core/src/cli.ts --outfile "$OUTFILE"; then
+            echo "::warning::bun compile --aot failed on ${{ matrix.target }}; falling back to bun build --compile"
+            bun build --compile packages/core/src/cli.ts --outfile "$OUTFILE"
           fi
           ls -lh "$OUTFILE"
 
       - name: Smoke test binary
-        if: matrix.smoke
         shell: bash
         run: |
           "./dist/cakebase${{ matrix.ext }}" --version
