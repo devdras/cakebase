@@ -40,7 +40,7 @@ describe("apps/web — dogfooded site + embedded docs", () => {
 
 		const html = await res.text();
 		expect(html).toContain("cakey-hero-svg");
-		expect(html).toContain("The Bun-native backend");
+		expect(html).toContain("Your entire backend");
 		expect(html).not.toMatch(/fonts\.googleapis\.com/i);
 		expect(html).not.toMatch(/cdn\.jsdelivr\.net/i);
 		expect(html).not.toMatch(/unpkg\.com/i);

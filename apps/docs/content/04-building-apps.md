@@ -2,15 +2,15 @@
 title: Building Apps
 section: Building Apps
 slug: building-apps
-summary: End-to-end guide covering collections, auth & AST RLS, storage + ClamAV + Bun.Image, explicit RPCs & durable workflows, OpenFeature flags, observability, AI Gateway, Dual-Mode MCP, and @cakebase/sdk.
+summary: Copy-paste recipes for Auth & AST RLS, Storage with ClamAV & Bun.Image, explicit RPCs, durable workflows, OFREP feature flags, i18n, tours, observability, AI Gateway, and MCP.
 order: 4
 ---
 
-This guide walks through every core subsystem you use when building real applications on Cakebase.
+Each recipe below is self-contained and verified against the current Cakebase APIs. For realtime SSE/WebSocket streams, see [Realtime & Games](/docs/realtime-and-games).
 
-## Collections & Declarative Schemas
+## Auth & AST Row-Level Security
 
-Define collections declaratively in `collections/*.toml` (or `.json`) in Appliance Mode, or pass them directly in `createCakebase({ collections })` in Library Mode:
+Define declarative RLS expressions in your collection TOML — Cakebase parses them into a strict AST with no `eval` or SQL string interpolation:
 
 ```toml
 name = "posts"
@@ -21,130 +21,144 @@ type = "text"
 required = true
 
 [[fields]]
-name = "status"
+name = "owner_id"
 type = "text"
 required = true
 
-[[fields]]
-name = "author_id"
-type = "text"
-required = true
+[rls]
+read = "true"
+write = "auth.id == record.owner_id"
+delete = "auth.id == record.owner_id || auth.role == 'admin'"
 ```
 
-Cakebase exposes REST CRUD endpoints under `/v1/collections` and `/v1/collections/:name`, automatically scoped by `tenantId` and `branch`. Mutations automatically emit live events to subscribed SSE and WebSocket clients.
+Sign up, sign in (with optional `totpCode`), and fetch the current user via `@cakebase/sdk/server`:
 
-## Auth & Sandboxed AST Row-Level Security (RLS)
+```ts
+import { createServerClient } from "@cakebase/sdk/server";
 
-Cakebase includes a complete, built-in authentication stack:
-
-- **Password hashing:** Native `Bun.password` (Argon2id).
-- **Session tokens:** Short-lived JWTs with an embedded `branch` claim, paired with **rotating refresh tokens** with reuse-family revocation.
-- **Enterprise & passwordless:** OAuth2/OIDC with PKCE, WebAuthn/Passkeys, and TOTP MFA.
-- **Multi-tenant orgs & S2S API keys:** Scoped API keys for server-to-server traffic and optional Turnstile verification hook.
-
-Protect collections using **sandboxed AST RLS expressions** (no `eval`, no unsafe code execution):
-
-```text
-row.status == 'published' || row.author_id == auth.userId || hasRole('admin')
+const cb = createServerClient({ baseUrl: process.env.CAKEBASE_URL! });
+const session = await cb.auth.login<{ token: string }>({
+	email: "ada@example.com",
+	password: "correct-horse-battery-staple",
+});
+const me = await cb.withContext({ token: session.token }).auth.me();
 ```
 
-Multi-tenant org isolation follows the same clean pattern (used in `examples/supabase-slack-clone`):
+## Storage, ClamAV Quarantine & `Bun.Image`
 
-```text
-row.org_id in auth.orgIds || hasRole('admin')
+Uploads enter quarantine until ClamAV (`zINSTREAM\0`) marks them clean; pending downloads return `423 Locked` and infected files return `403`. Configure `clamAv` when embedding Cakebase:
+
+```ts
+import { createCakebase } from "@cakebase/core";
+
+const cb = await createCakebase({
+	port: 8080,
+	clamAv: { host: "127.0.0.1", port: 3310 },
+});
+await cb.start();
 ```
 
-## Storage, ClamAV Quarantine & `Bun.Image` Pipeline
+Resize images natively with `Bun.Image` — always decode metadata first and pass positional width/height arguments:
 
-Cakebase treats file uploads as untrusted by default:
+```ts
+const img = new Bun.Image(bytes);
+const meta = await img.metadata();
+const webp = await img.resize(Math.min(meta.width, 800), null).webp({ quality: 82 }).toBuffer();
+```
 
-1. **Magic-byte validation** verifies actual file content rather than trusting the `Content-Type` header or extension.
-2. **Quarantine-first ClamAV scanning:** Newly uploaded files enter quarantine (`423 Locked` on download) until ClamAV scans them via the streaming TCP/Unix socket `zINSTREAM\0` protocol. Infected files are permanently blocked (`403 Forbidden`).
-3. **Native `Bun.Image` optimization:** Safe images are resized and served on the fly as WebP, JPEG, or PNG based on `Accept` header negotiation, with `maxPixels` decompression-bomb protection, `autoOrient`, caching under `_cache/`, and optional HMAC URL signing (`sig`).
+## Explicit RPCs (`defineRpc`)
 
-> **Bun 1.5 API tip:** `img.resize(width, height)` takes **positional** arguments, and `await img.metadata()` must be awaited because `.width`/`.height` are `-1` before decode.
-
-## Explicit RPCs & Durable Workflows
-
-Cakebase replaces hidden database triggers with two explicit primitives from `@cakebase/rpc`:
-
-### `defineRpc` (Typed Functions)
-
-Use RPCs for transactional domain logic, webhook handlers, and API endpoints:
+Cakebase uses explicit, Zod-validated RPCs instead of implicit DB hooks or triggers:
 
 ```ts
 import { defineRpc } from "@cakebase/rpc";
 import { z } from "zod";
 
-export const registerSystem = defineRpc({
-	name: "registerSystem",
-	input: z.object({
-		name: z.string().min(1),
-		host: z.string().min(1),
-	}),
+export const createInvoice = defineRpc({
+	name: "billing.createInvoice",
+	description: "Create an invoice for the current tenant",
+	input: z.object({ amountCents: z.number().int().positive(), email: z.string().email() }),
+	risk: "write",
+	mcpExpose: true,
 	handler: async (input, ctx) => {
-		// Explicit DB write, validated by Zod, scoped by ctx.branch & ctx.tenantId
-		return { ok: true, host: input.host };
+		return { ok: true, tenantId: ctx.tenantId, branch: ctx.branch, amountCents: input.amountCents };
 	},
 });
 ```
 
-### `defineWorkflow` (Inngest-Style Durable Execution)
+Invoke it from your server client:
 
-Use workflows for multi-step processes that must survive restarts, retries, and long waits. Every `step.run`, `step.sleep`, and `step.waitForEvent` call is memoized in `queue.db` (`workflow_steps`):
+```ts
+await cb.rpc("billing.createInvoice", { amountCents: 2500, email: "ada@example.com" });
+```
+
+## Durable Workflows (`defineWorkflow`)
+
+Every side effect must live inside `step.run(stepId, fn)` so replays return cached results instead of duplicating work:
 
 ```ts
 import { defineWorkflow } from "@cakebase/rpc";
+import { z } from "zod";
 
-export const subscriptionLifecycle = defineWorkflow({
-	name: "subscriptionLifecycle",
-	handler: async (ctx, input: { userId: string; trialDays: number }) => {
-		await ctx.step.run("provision-trial", async () => {
-			// Side effects ONLY inside step.run for deterministic replay
-			return { userId: input.userId, plan: "trial" };
+export const onboardingWorkflow = defineWorkflow({
+	name: "userOnboarding",
+	input: z.object({ userId: z.string(), email: z.string().email() }),
+	event: "user.created",
+	run: async (ctx, step) => {
+		const record = await step.run("create-profile", async () => ({
+			id: ctx.input.userId,
+			createdAt: Date.now(),
+		}));
+
+		await step.sleep("wait-day-1", 24 * 60 * 60 * 1000);
+
+		const approved = await step.waitForEvent("wait-verification", {
+			event: "email.verified",
+			timeoutMs: 48 * 60 * 60 * 1000,
+			match: { userId: ctx.input.userId },
 		});
 
-		await ctx.step.sleep("trial-window", input.trialDays * 24 * 60 * 60 * 1000);
-
-		const invoice = await ctx.step.waitForEvent("await-payment", {
-			event: "stripe/invoice.paid",
-			timeoutMs: 7 * 24 * 60 * 60 * 1000,
-		});
-
-		return { userId: input.userId, paid: Boolean(invoice) };
+		return { record, verified: Boolean(approved) };
 	},
 });
 ```
 
-Never place non-deterministic side effects (HTTP requests, DB writes, random IDs) outside `step.run()` because workflows replay from the top after sleep or process restart.
+Trigger workflows or resume paused runs with events:
 
-## Feature Flags (OpenFeature OFREP), i18n & Tours
+```ts
+await cb.workflows.trigger("userOnboarding", { userId: "u_123", email: "ada@example.com" });
+await cb.workflows.sendEvent("email.verified", { userId: "u_123" });
+```
 
-- **Feature Flags:** Standard OpenFeature OFREP evaluation at `/ofrep/v1/evaluate/flags` with branch overrides, cohort routing, and instant SSE invalidation when toggled in `/_admin/api/flags`.
-- **Event Tracking:** Lightweight analytics ingestion at `/v1/events/track`.
-- **i18n:** Namespaced translation bundles with ETag caching, fallback chains (e.g. `fr-CA -> fr -> en`), and dev missing-key capture.
-- **Onboarding Tours:** Userlane-style guided product tours served from `/v1/tours/active`.
+## Feature Flags (OFREP), i18n & Tours
 
-## Observability, PII Scrubbing & Auto-Rollback Alerts
+Evaluate OpenFeature flags, fetch locale bundles (with fallback chains like `fr-CA -> fr -> en`), and load onboarding tours using `@cakebase/sdk`:
 
-- **OTLP ingestion:** `/v1/otlp/logs` and `/v1/otlp/traces` write into isolated `logs.db`.
-- **Browser telemetry:** Accepts `navigator.sendBeacon("/v1/telemetry/beacon", ...)` payloads without blocking page unload.
-- **Pre-storage PII scrubbing:** Strips sensitive fields before they hit disk.
-- **Live tail & Alerts:** Real-time SSE log stream at `/_admin/api/logs/stream` paired with `AlertEngine` rules that can automatically flip an OpenFeature kill-switch flag when 5xx spikes occur.
+```ts
+const flag = await cb.flags.evaluate<{ value: boolean }>("new_checkout", {
+	targetingKey: "user_123",
+});
+const messages = await cb.i18n.getBundle("fr-CA", "common");
+```
+
+In the browser, `createBrowserClient` exposes TanStack Query-compatible helpers and `tours`:
+
+```ts
+import { createBrowserClient } from "@cakebase/sdk/client";
+
+const client = createBrowserClient({ baseUrl: "/api/cakebase" });
+const todosQuery = client.collectionQueryOptions("todos", { limit: 25 });
+await client.tours.loadActiveTours({ userId: "user_123", locale: "en" });
+client.tours.mountOverlay();
+```
+
+## Observability & Alert Flag Rollbacks
+
+Ingest logs and traces via `POST /v1/otlp/logs` and `POST /v1/otlp/traces` (stored in `logs.db`). `AlertEngine` is wired directly to `product.rollbackFlag()`, so an error-rate spike can automatically revert the offending feature flag on the affected branch and tenant without a redeploy.
 
 ## AI Gateway & Dual-Mode MCP
 
-- **AI Gateway:** Routes prompts across providers (Gemini, Claude, OpenAI, local) with versioned prompts (`/v1/ai/prompts`), per-tenant token metering, and hard budget caps that return `429` **before** calling upstream APIs.
-- **Dual-Mode MCP (Hard Kill Switches):**
-  - `MCP_DEV_ENABLED=false` by default. Exposes `/_mcp/dev` and `cakebase mcp stdio` for local coding agents. **Hard-blocked in `NODE_ENV=production`**, including `bun compile` binaries.
-  - `MCP_PROD_ENABLED=false` by default. Opt-in `/_mcp/v1` for customer-facing agents, enforcing OAuth/JWT, RLS, and Human-in-the-Loop approvals via `step.waitForEvent`.
+Manage versioned prompts via `/v1/ai/prompts` and enable MCP selectively:
 
-## `@cakebase/sdk` Subpath Exports
-
-Install or import the isomorphic SDK using its three purpose-built entrypoints:
-
-| Subpath                | Runtime              | Purpose                                                                                                                                                                                         |
-| ---------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@cakebase/sdk/server` | Server / BFF         | Typed `fetch` client (`proxySecret`, `tenantId`, `branch`, `token`, `apiKey`)                                                                                                                   |
-| `@cakebase/sdk/proxy`  | Framework middleware | Adapters for Next.js 16 (`createNextProxy`), TanStack Start (`createTanStackProxy`), SvelteKit (`createSvelteKitHandle`), Nuxt (`createNuxtHandler`), SolidStart (`createSolidStartMiddleware`) |
-| `@cakebase/sdk/client` | Browser              | TanStack Query helpers, jittered WS/SSE reconnect (`computeJitteredBackoffMs`), `sendBeacon` telemetry                                                                                          |
+- **Dev MCP (`/_mcp/dev` or `cakebase mcp stdio`)** — For local coding agents (logs, branches, queue inspection). Hard-blocked when `NODE_ENV=production`.
+- **Prod MCP (`/_mcp/v1`)** — Opt-in via `MCP_PROD_ENABLED=true`. Enforces JWT + RLS and gates risky `mcpExpose: true` RPCs behind human-in-the-loop `step.waitForEvent`.

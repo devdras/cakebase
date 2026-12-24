@@ -46,6 +46,7 @@ describe("apps/docs build & content verification", async () => {
 			["gotchas", "gotchas"],
 			["423", "gotchas"],
 			["bun lint", "reference"],
+			["create-next-app", "quickstart"],
 		];
 
 		for (const [query, expectedSlug] of expectations) {

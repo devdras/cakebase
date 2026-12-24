@@ -1,94 +1,56 @@
 ---
 title: Core Concepts
-section: Core Concepts
+section: Start Here
 slug: core-concepts
-summary: 3-file WAL SQLite architecture, first-class tenantId and branch context, CoW branching, leak-proof branches, worktree dev daemon, and 2-track migrations.
+summary: Understand Cakebase's 3-file WAL SQLite layout, tenant and branch request context, leak-proof CoW branching, multi-worktree dev daemon, and 2-track migrations.
 order: 3
 ---
 
-Cakebase is built around five foundational primitives that make local development effortless, multi-branch AI agent workflows safe, and single-node deployments remarkably resilient.
+Cakebase keeps its runtime model intentionally small: three isolated SQLite files, explicit request context headers, and copy-on-write database branches.
 
-## 1. 3-File WAL SQLite Architecture
+## 3-File WAL SQLite Isolation
 
-Traditional SQLite BaaS engines cram user records, background job queues, and high-volume request logs into a single database file. Under write bursts, metrics or log ingestion locks out user CRUD.
+Every branch stores data in three separate WAL-mode SQLite files (plus `secrets.db` for encrypted keys):
 
-Cakebase splits local storage into **three isolated WAL-mode SQLite databases** per branch:
+| File       | Responsibility                                  | Why Isolated                                     |
+| ---------- | ----------------------------------------------- | ------------------------------------------------ |
+| `app.db`   | Collections, auth users, sessions, flags, i18n  | Hot CRUD reads/writes stay fast and uncontended  |
+| `queue.db` | Background jobs, workflow runs, memoized steps  | Heavy worker polling never blocks API writes     |
+| `logs.db`  | OTLP logs, traces, metrics, alert rules, panels | Log ingestion bursts never bloat application I/O |
 
-| File       | Responsibility                                                     | Why It's Isolated                                         |
-| ---------- | ------------------------------------------------------------------ | --------------------------------------------------------- |
-| `app.db`   | Collections, user records, auth, orgs, API keys, schema metadata   | Keeps transactional app reads/writes fast and uncontended |
-| `queue.db` | Durable job queue, DLQ, cron leases, `workflow_steps` memoization  | Heavy retry/polling loops never block API CRUD            |
-| `logs.db`  | OTLP logs, traces, browser `sendBeacon` telemetry, alert snapshots | High-frequency telemetry ingestion never stalls `app.db`  |
+When scaling horizontally, set `CAKEBASE_DATABASE_URL` to a `postgres://` or `mysql://` URL — see [Deploy on a $5/month VPS](/docs/deploy-5-dollar-vps#when-to-scale-beyond-sqlite).
 
-Secrets live separately in the encrypted vault (`secrets.db`), protected by envelope encryption (master KEK -> per-project DEK using AES-256-GCM).
+## `tenantId` & `branch` Request Context
 
-> **Note:** In-memory `:memory:` SQLite silently ignores `PRAGMA journal_mode = WAL`. Always use a real file path in tests or benchmarks that rely on WAL concurrency.
+Every HTTP and WebSocket request resolves a `{ tenantId, branch }` context before hitting storage, auth, or realtime:
 
-## 2. First-Class `tenantId` & `branch` Context
+- `x-cakebase-branch` selects the branch (defaults to `main`).
+- `x-cakebase-tenant` scopes queries and realtime topics to a tenant.
+- JWTs embed the `branch` claim so a token minted on `staging` cannot be replayed against `main`.
 
-Every request entering Cakebase carries a normalized `RequestContext` containing `tenantId` and `branch`. This context is propagated consistently across:
+## Copy-on-Write Branching & Leak-Proof Branches
 
-- **Database** — Routes to the matching branch database pool (with LRU eviction via `maxOpenBranches` and `idleTtlMs`).
-- **Storage** — Prefixes object keys under `branches/<name>/` for copy-on-write isolation.
-- **Auth** — Embeds the `branch` claim directly inside JWTs so a staging token cannot be replayed against `main`.
-- **Realtime** — Scopes SSE and WebSocket topics via `branchTopic(ctx, channel)` so branches never cross-talk.
-- **Queues & Logs** — Tags jobs, workflow executions, and OTLP logs with the originating branch and tenant.
-
-## 3. Copy-on-Write (CoW) Database Branching
-
-Creating a database branch is instantaneous and safe:
+Create isolated branches in milliseconds with CoW snapshots of the database files:
 
 ```bash
 cakebase branch create feat-billing --from=main
-cakebase branch list
 cakebase branch diff main feat-billing
 cakebase branch delete feat-billing
 ```
 
-Under the hood, Cakebase picks the best branching strategy for your dialect:
+Every non-`main` branch is **leak-proof by default**:
 
-- **Local SQLite (APFS / Btrfs / XFS):** Uses `COPYFILE_FICLONE` for near-instant copy-on-write clones, falling back to `VACUUM INTO` for atomic, lock-free snapshots.
-- **Postgres:** Supports template-database clones.
-- **Neon:** Supports serverless API branching.
+- Outbound emails and webhooks are trapped in `_cakebase_branch_sink` instead of hitting external providers.
+- Recurring cron workflows are disabled on non-`main` branches.
+- Inspect trapped payloads in the Admin UI (`/_admin`) or by querying `_cakebase_branch_sink`.
 
-## 4. Leak-Proof Non-`main` Branches
+## Multi-Worktree `cakebase dev`
 
-Preview branches and developer worktrees should **never** accidentally email real customers or fire production Stripe/Slack webhooks.
+Running `cakebase dev` in separate Git worktrees shares one lightweight daemon, routes each worktree to its own branch, and avoids port conflicts across parallel feature branches.
 
-On any branch where `branch !== "main"`:
+## 2-Track Migrations
 
-- **Outbound emails & webhooks** are automatically trapped into an internal `_cakebase_branch_sink` table instead of hitting external SMTP or HTTP endpoints.
-- **Recurring cron schedules** are disabled by default so preview branches don't double-run daily billing or cleanup jobs.
+Cakebase separates schema evolution into two predictable tracks:
 
-You can inspect trapped messages in the Admin UI or query the sink during E2E tests to assert email/webhook payloads without sending real network traffic.
-
-## 5. Multi-Worktree Shared `cakebase dev` Daemon
-
-When running multiple Git worktrees in parallel (for example, several AI coding agents working on separate branches), port collisions on `:8080` become painful.
-
-`cakebase dev` solves this with a shared local daemon:
-
-- The first `cakebase dev` process becomes the daemon listening on `127.0.0.1:8080` and writes a discovery lock file (using `realpathSync` to handle macOS `/var` -> `/private/var` symlinks cleanly).
-- Subsequent worktrees attach to the existing daemon automatically instead of fighting for port `8080`.
-- Requests routed to `<branch>.localhost:8080` automatically target the matching branch context.
-
-## 6. Two-Track Migrations
-
-Cakebase separates internal engine upgrades from your application schema:
-
-1. **System migrations (Track 1):** Versioned internal migrations for auth, queues, workflow steps, secrets, flags, and observability tables. Managed automatically on startup.
-2. **User collection migrations (Track 2):** Declarative JSON/TOML diffs computed from your `collections/` directory (or `collections` array in Library Mode).
-
-Preview pending changes safely before applying:
-
-```bash
-cakebase migrate --dry-run --branch=main
-cakebase migrate --branch=main
-```
-
-Export and import full branch state as JSON:
-
-```bash
-cakebase export --branch=main --out=export.json
-cakebase import export.json --branch=feat-billing
-```
+1. **Declarative schemas (`collections/*.toml` / `.json`)** — Validated via `parseCollectionSchema()` and applied idempotently with pre-migration backups (`VACUUM INTO`) and lock files.
+2. **Dry-run & promotion** — Preview plans safely with `cakebase migrate --dry-run --branch=main` and promote diffs across environments with `cakebase promote` (see [Local to Hosted](/docs/local-to-hosted)).

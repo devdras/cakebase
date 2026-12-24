@@ -80,22 +80,21 @@ api.example.com {
 };
 
 const CAKEY_LOGO_SVG = `<svg class="brand-cake-svg" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true">
-	<ellipse cx="32" cy="56" rx="22" ry="4" fill="rgba(255,106,181,0.22)"/>
-	<rect x="10" y="29" width="44" height="24" rx="10" fill="#ffe599" stroke="#f59e0b" stroke-width="2"/>
-	<rect x="11" y="39" width="42" height="5" rx="2.5" fill="#fff7ed" opacity="0.92"/>
-	<path d="M10 31c0-8 7-13 22-13s22 5 22 13c0 4-2.8 5.5-5 3.6-2-1.7-3.8 5.4-7.8 5.4-4 0-4.2-6-9.2-6s-4.5 5-8.5 5c-4 0-4.5-4.5-6.8-4.5-2.2 0-6.7 1.8-6.7-3.5z" fill="#ff7ac6"/>
-	<path d="M16 25c4-3.5 11-5 16-5" fill="none" stroke="#ffd1ec" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/>
-	<ellipse cx="32" cy="17" rx="8" ry="4.5" fill="#fff7ed"/>
-	<circle cx="32" cy="11" r="5.5" fill="#ff4d7d"/>
-	<circle cx="30" cy="9.2" r="1.6" fill="#ffd6e3"/>
-	<path d="M35 8c3-3 6-3 7.5-1-1.8 2.2-4.8 2.6-7.5 1z" fill="#5eead4"/>
-	<circle cx="24" cy="40.5" r="2.7" fill="#1e131a"/>
-	<circle cx="23.1" cy="39.5" r="1" fill="#ffffff"/>
-	<circle cx="40" cy="40.5" r="2.7" fill="#1e131a"/>
-	<circle cx="39.1" cy="39.5" r="1" fill="#ffffff"/>
-	<ellipse cx="18.5" cy="44" rx="3.2" ry="1.8" fill="#ff6ab5" opacity="0.5"/>
-	<ellipse cx="45.5" cy="44" rx="3.2" ry="1.8" fill="#ff6ab5" opacity="0.5"/>
-	<path d="M28 45.2c2.2 2.4 5.8 2.4 8 0" fill="none" stroke="#1e131a" stroke-width="2.2" stroke-linecap="round"/>
+	<path d="M14 36 L50 36 L46 53 C45.2 56 42.5 57.5 32 57.5 C21.5 57.5 18.8 56 18 53 Z" fill="#f5d08a" stroke="#c48337" stroke-width="2.2" stroke-linejoin="round"/>
+	<line x1="25" y1="41" x2="27" y2="54" stroke="#c48337" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>
+	<line x1="39" y1="41" x2="37" y2="54" stroke="#c48337" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>
+	<path d="M11 34 C10 23 17 16 26 14 C27.5 8.5 33 6 37.5 8.2 C36.5 11.2 39.5 13 42.5 14 C49 16.5 54 24 53 34 C53 38.5 48 40 44.5 37.2 C42 40.2 37.5 40.2 35.5 37.2 C33.5 40.5 29.5 40.5 27.5 37.2 C25.5 40.2 21.5 40.2 19 37.2 C15.5 40 11 38.5 11 34 Z" fill="#ff7ac6" stroke="#e0489e" stroke-width="1.4" stroke-linejoin="round"/>
+	<path d="M18 24 C19.5 19.2 23.8 16.2 28.5 15.6" fill="none" stroke="#ffc2e6" stroke-width="2.4" stroke-linecap="round" opacity="0.82"/>
+	<rect x="21" y="18.2" width="5.2" height="2.4" rx="1.2" transform="rotate(-22 23.6 19.4)" fill="#ffd60a"/>
+	<rect x="33" y="14.5" width="5.2" height="2.4" rx="1.2" transform="rotate(14 35.6 15.7)" fill="#5eead4"/>
+	<rect x="41" y="20" width="4.8" height="2.2" rx="1.1" transform="rotate(28 43.4 21.1)" fill="#ffffff"/>
+	<ellipse cx="19.5" cy="30.8" rx="3.2" ry="1.8" fill="#ff4d9e" opacity="0.42"/>
+	<ellipse cx="44.5" cy="30.8" rx="3.2" ry="1.8" fill="#ff4d9e" opacity="0.42"/>
+	<circle cx="25.2" cy="27.2" r="2.8" fill="#2d1626"/>
+	<circle cx="24.2" cy="26.1" r="1" fill="#ffffff"/>
+	<circle cx="38.8" cy="27.2" r="2.8" fill="#2d1626"/>
+	<circle cx="37.8" cy="26.1" r="1" fill="#ffffff"/>
+	<path d="M28.5 30.2 Q32 34 35.5 30.2" fill="none" stroke="#2d1626" stroke-width="2" stroke-linecap="round"/>
 </svg>`;
 
 function getInitialTheme(): "dark" | "light" {

@@ -1,126 +1,116 @@
 ---
 title: Quickstart
-section: Getting Started
+section: Start Here
 slug: quickstart
-summary: Boot Cakebase in 60 seconds using Appliance mode, Library mode, or a compiled 66 MB standalone AOT binary.
+summary: Define a collection, start Cakebase, create a Next.js app, and query live data with @cakebase/sdk in 4 steps.
 order: 2
 ---
 
-You can run Cakebase in under a minute with zero Docker containers and zero external services. Choose **Appliance Mode** for a drop-in BaaS backend, or **Library Mode** to embed your own typed RPCs and workflows.
+Go from an empty directory to a live Next.js app talking to Cakebase in four steps.
 
-## Prerequisites
+## 1. Define a Collection
 
-- **Bun 1.5.0+** installed (`bun --version`)
-- No Postgres, Redis, or Docker required for local development.
+Create `collections/todos.toml`:
 
-## Option 1: Appliance Mode (`cakebase dev`)
+```toml
+name = "todos"
 
-Start the multi-worktree local daemon on port `8080`:
+[[fields]]
+name = "title"
+type = "text"
+required = true
 
-```bash
-bun run packages/core/src/cli.ts dev --port=8080 --data-dir=./.cakebase
+[[fields]]
+name = "done"
+type = "boolean"
+defaultValue = false
 ```
 
-When running the compiled CLI binary, the command is simply:
+## 2. Start Cakebase
 
 ```bash
-cakebase dev --port=8080 --data-dir=./.cakebase
+cakebase dev
 ```
 
-On startup, Cakebase automatically:
+Your API runs at `http://127.0.0.1:8080` and the embedded Admin UI is at `http://127.0.0.1:8080/_admin`.
 
-1. Creates `./.cakebase/app.db`, `queue.db`, and `logs.db` in WAL mode.
-2. Generates a dev-only encryption key at `./.cakebase/.master.key` (mode `0600`).
-3. Loads `cakebase.toml` (or `cakebase.json`) and any declarative collection schemas in `./collections`.
-4. Serves the API, SSE/WebSocket endpoints, and embedded Admin UI at `http://127.0.0.1:8080/_admin`.
+## 3. Create a Next.js App & Install the SDK
 
-Verify the server is healthy:
+In a second terminal:
 
 ```bash
-curl http://127.0.0.1:8080/healthz
-curl http://127.0.0.1:8080/readyz
+bunx create-next-app@latest my-app --yes
+cd my-app
+bun add @cakebase/sdk
 ```
 
-## Option 2: Library Mode (`createCakebase()`)
+Add `.env.local`:
 
-Embed Cakebase directly in TypeScript and register explicit RPCs and durable workflows:
+```bash
+CAKEBASE_URL=http://127.0.0.1:8080
+CAKEBASE_PROXY_SECRET=dev-proxy-secret
+NEXT_PUBLIC_CAKEBASE_URL=/api/cakebase
+```
+
+## 4. Connect and Query Data
+
+Add `proxy.ts` to forward browser requests through your server without exposing secrets:
+
+```ts
+import { createNextProxy } from "@cakebase/sdk/proxy";
+
+export const proxy = createNextProxy({
+	targetUrl: process.env.CAKEBASE_URL!,
+	pathPrefix: "/api/cakebase",
+	proxySecret: process.env.CAKEBASE_PROXY_SECRET,
+});
+```
+
+Query `todos` directly from a Server Component in `app/page.tsx`:
+
+```tsx
+import { createServerClient } from "@cakebase/sdk/server";
+
+const cb = createServerClient({
+	baseUrl: process.env.CAKEBASE_URL!,
+	proxySecret: process.env.CAKEBASE_PROXY_SECRET,
+});
+
+export default async function HomePage() {
+	const todos = await cb.collections.list<{ title: string; done: boolean }[]>("todos");
+
+	return (
+		<ul>
+			{todos.map((todo, i) => (
+				<li key={i}>{todo.title}</li>
+			))}
+		</ul>
+	);
+}
+```
+
+## Library Mode (Optional)
+
+Embed Cakebase directly in a Bun process with custom typed RPCs:
 
 ```ts
 import { createCakebase } from "@cakebase/core";
-import { defineRpc, defineWorkflow } from "@cakebase/rpc";
+import { defineRpc } from "@cakebase/rpc";
+import { z } from "zod";
 
-const pingRpc = defineRpc({
-	name: "ping",
-	handler: async (input: { name: string }) => {
-		return { message: `Hello, ${input.name}!`, ts: Date.now() };
-	},
+const greet = defineRpc({
+	name: "greet",
+	input: z.object({ name: z.string() }),
+	risk: "read",
+	handler: async ({ name }) => ({ message: `Hello, ${name}!` }),
 });
 
-const welcomeWorkflow = defineWorkflow({
-	name: "welcomeUser",
-	handler: async (ctx, input: { userId: string; email: string }) => {
-		const record = await ctx.step.run("create-profile", async () => {
-			return { userId: input.userId, onboarded: true };
-		});
-		await ctx.step.sleep("wait-24h", 24 * 60 * 60 * 1000);
-		return record;
-	},
-});
-
-const cb = await createCakebase({
-	mode: "library",
-	dataDir: "./.cakebase",
-	port: 8080,
-	hostname: "127.0.0.1",
-});
-
-cb.rpcs.register(pingRpc);
-cb.workflows.register(welcomeWorkflow);
-
-const addr = await cb.start();
-console.log(`Cakebase listening on ${addr.url}`);
-```
-
-For real end-to-end Library Mode apps, check out:
-
-- `examples/pocketbase-beszel-monitor` — Server monitoring hub with telemetry and stream alerts.
-- `examples/supabase-saas-starter` — Auth, TOTP MFA, durable subscription lifecycle, AI Gateway, and OpenFeature flags.
-- `examples/realtime-arena-game` — 30Hz server-authoritative WebSocket multiplayer game.
-
-## Option 3: Compile a Standalone 66 MB AOT Binary
-
-Bundle your server (or the Cakebase CLI) into a single native executable with Bun 1.5's AOT compiler:
-
-```bash
-bun compile packages/core/src/cli.ts --outfile dist/cakebase
-ls -lh dist/cakebase
-# -rwxr-xr-x  1 user  staff  66M  dist/cakebase
-```
-
-> **Important:** `bun compile` defaults to `NODE_ENV=production`. In production mode, Cakebase requires an explicit `CAKEBASE_MASTER_KEY` environment variable (and hard-blocks Dev MCP even if `MCP_DEV_ENABLED=true`).
-
-Generate a 32-byte hex master key and boot your binary:
-
-```bash
-export CAKEBASE_MASTER_KEY=$(openssl rand -hex 32)
-./dist/cakebase serve --role=all --host=127.0.0.1 --port=8080 --data-dir=./.cakebase
-```
-
-## Workspace Verification Commands
-
-Cakebase uses Bun 1.5's built-in toolchain with zero external linter/formatter/compiler packages:
-
-```bash
-bun test                 # Run all test suites
-bun run typecheck        # bun check -b (project-wide type check)
-bun lint                 # Built-in linter
-bun fmt --check          # Built-in formatter check
-bun run build:docs       # Build this docs site via Bun.markdown.html()
-bun run build:binary     # Compile dist/cakebase (66 MB AOT binary)
+const cb = await createCakebase({ port: 8080, rpcs: [greet] });
+await cb.start();
 ```
 
 ## Next Steps
 
-- Understand 3-file SQLite, CoW branching, and leak-proof branches in [Core Concepts](/docs/core-concepts).
-- Wire up collections, auth, storage, and workflows in [Building Apps](/docs/building-apps).
-- Follow the [Local to Hosted](/docs/local-to-hosted) guide to deploy to production with zero code changes.
+- **[Building Apps](/docs/building-apps)** — Add Auth, RLS, Storage, RPCs, Workflows, and Feature Flags.
+- **[Local to Hosted](/docs/local-to-hosted)** — Wire up `cakebase link`, `pull`, `promote`, and framework proxies.
+- **[Deploy on a $5/month VPS](/docs/deploy-5-dollar-vps)** — Ship the 66 MB binary with Caddy and nightly backups.
