@@ -1,0 +1,144 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x64
+            os: ubuntu-latest
+            archive: tar.gz
+            ext: ""
+            cross_target: ""
+            smoke: true
+          - target: linux-arm64
+            os: ubuntu-24.04-arm
+            archive: tar.gz
+            ext: ""
+            cross_target: ""
+            smoke: true
+          - target: darwin-arm64
+            os: macos-latest
+            archive: tar.gz
+            ext: ""
+            cross_target: ""
+            smoke: true
+          - target: darwin-x64
+            os: macos-latest
+            archive: tar.gz
+            ext: ""
+            cross_target: bun-darwin-x64
+            smoke: false
+          - target: windows-x64
+            os: windows-latest
+            archive: zip
+            ext: ".exe"
+            cross_target: ""
+            smoke: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build embedded Admin UI
+        run: bun run build:ui
+
+      - name: Resolve release tag
+        shell: bash
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Compile standalone binary
+        shell: bash
+        run: |
+          mkdir -p dist release
+          OUTFILE="dist/cakebase${{ matrix.ext }}"
+          if [ -n "${{ matrix.cross_target }}" ]; then
+            bun build --compile --target="${{ matrix.cross_target }}" packages/core/src/cli.ts --outfile "$OUTFILE"
+          else
+            if ! bun compile --aot-allow-code-from-disk packages/core/src/cli.ts --outfile "$OUTFILE"; then
+              echo "::warning::bun compile --aot failed on ${{ matrix.target }}; falling back to bun build --compile"
+              bun build --compile packages/core/src/cli.ts --outfile "$OUTFILE"
+            fi
+          fi
+          ls -lh "$OUTFILE"
+
+      - name: Smoke test binary
+        if: matrix.smoke
+        shell: bash
+        run: |
+          "./dist/cakebase${{ matrix.ext }}" --version
+          "./dist/cakebase${{ matrix.ext }}" --help
+
+      - name: Package tar.gz
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: tar -czf "release/cakebase-${TAG}-${{ matrix.target }}.tar.gz" -C dist "cakebase${{ matrix.ext }}"
+
+      - name: Package zip
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: Compress-Archive -Path "dist/cakebase.exe" -DestinationPath "release/cakebase-$env:TAG-${{ matrix.target }}.zip" -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cakebase-${{ matrix.target }}
+          path: release/*
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: Resolve release tag
+        shell: bash
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Generate SHA-256 checksums
+        shell: bash
+        run: |
+          cd release
+          sha256sum cakebase-* > checksums.txt
+          cat checksums.txt
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/* --clobber
+          else
+            gh release create "$TAG" release/* --title "Cakebase $TAG" --generate-notes
+          fi

@@ -32,6 +32,26 @@ bun run build:binary     # bun compile packages/core/src/cli.ts --outfile dist/c
 
 > **Note:** `bun compile` defaults to `NODE_ENV=production`. Set `CAKEBASE_MASTER_KEY=$(openssl rand -hex 32)` when launching the compiled binary.
 
+## Download Prebuilt Binaries
+
+Prebuilt binaries for **Linux** (`x64`, `arm64`), **macOS** (`arm64`, `x64`), and **Windows** (`x64`) are published on [GitHub Releases](https://github.com/devdras/cakebase/releases):
+
+```bash
+# macOS (Apple Silicon) / Linux (x64)
+# Replace TAG (e.g. v0.1.0) and TARGET (darwin-arm64, darwin-x64, linux-x64, linux-arm64)
+curl -fsSL "https://github.com/devdras/cakebase/releases/latest/download/cakebase-v0.1.0-darwin-arm64.tar.gz" | tar -xz
+./cakebase --version
+```
+
+```powershell
+# Windows (x64)
+Invoke-WebRequest -Uri "https://github.com/devdras/cakebase/releases/latest/download/cakebase-v0.1.0-windows-x64.zip" -OutFile cakebase.zip
+Expand-Archive cakebase.zip -DestinationPath . -Force
+.\cakebase.exe --version
+```
+
+Verify downloads against `checksums.txt` attached to each release.
+
 ## Documentation Site
 
 `apps/docs` has **zero external dependencies** — all 12 Markdown guides are rendered natively with `Bun.markdown.html()`, bundled with `Bun.build()`, and served by `Bun.serve()`:

@@ -19,7 +19,7 @@
 		"build:docs": "bun run apps/docs/build.ts",
 		"build:web": "bun run --cwd apps/web build",
 		"build:web-binary": "bun run build:web && bun compile apps/web/src/server.ts --outfile dist/cakebase-web",
-		"build:binary": "bun compile packages/core/src/cli.ts --outfile dist/cakebase"
+		"build:binary": "bun compile --aot-allow-code-from-disk packages/core/src/cli.ts --outfile dist/cakebase"
 	},
 	"devDependencies": {
 		"@types/bun": "^1.5.0"
