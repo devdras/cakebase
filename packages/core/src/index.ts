@@ -54,3 +54,17 @@ export {
 	type RouteHandler,
 	type ServerRole,
 } from "@cakebase/server";
+
+export {
+	RpcRegistry,
+	defineRpc,
+	defineWorkflow,
+	generateRpcClientTypes,
+	loadFunctionsFromDir,
+	type DefineRpcOptions,
+	type DefineWorkflowOptions,
+	type RpcContext,
+	type RpcDefinition,
+	type RpcRisk,
+	type RpcWorkflowDefinition,
+} from "@cakebase/rpc";

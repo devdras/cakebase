@@ -9,9 +9,14 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@cakebase/auth": "workspace:*",
     "@cakebase/db": "workspace:*",
+    "@cakebase/queue": "workspace:*",
+    "@cakebase/rpc": "workspace:*",
     "@cakebase/secrets": "workspace:*",
-    "@cakebase/server": "workspace:*"
+    "@cakebase/server": "workspace:*",
+    "@cakebase/storage": "workspace:*",
+    "zod": "^3.25.0"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

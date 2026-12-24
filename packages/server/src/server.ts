@@ -1,4 +1,10 @@
 import {
+	type AuthService,
+	evaluateRls,
+	type FetchLike,
+	type RlsContext,
+} from "@cakebase/auth";
+import {
 	type BranchManager,
 	type CollectionSchema,
 	deleteRecord,
@@ -7,14 +13,21 @@ import {
 	listRecords,
 	updateRecord,
 } from "@cakebase/db";
+import type { CakebaseQueue, WorkflowEngine } from "@cakebase/queue";
+import type { RpcRegistry } from "@cakebase/rpc";
 import {
 	SecretNotFoundError,
 	SecretScopeError,
 	type SecretScope,
 	type SecretsVault,
 } from "@cakebase/secrets";
+import type { StorageService } from "@cakebase/storage";
 import { serveAdminAsset } from "./admin-assets.ts";
 import { resolveRequestContext, runWithContext } from "./context.ts";
+import { createSecurityMiddleware } from "./middleware/security.ts";
+import { registerAuthRoutes } from "./routes/auth.ts";
+import { registerRpcQueueRoutes } from "./routes/rpc-queue.ts";
+import { registerStorageRoutes } from "./routes/storage.ts";
 import {
 	type Middleware,
 	type RouteHandler,
@@ -28,10 +41,21 @@ import {
 export interface CakebaseServerDeps {
 	branchManager: BranchManager;
 	secretsVault: SecretsVault;
+	authService?: AuthService;
+	storageService?: StorageService;
+	rpcRegistry?: RpcRegistry;
+	queue?: CakebaseQueue;
+	workflowEngine?: WorkflowEngine;
+	accessMode?: "proxy_only" | "direct";
+	proxySecret?: string;
+	allowedOrigins?: string[];
+	turnstileSecret?: string;
+	turnstileFetch?: FetchLike;
 	role?: ServerRole;
 	port?: number;
 	hostname?: string;
 	collections?: CollectionSchema[];
+	resolveCohortBranch?: (req: Request) => Promise<string | undefined> | string | undefined;
 	extraRoutes?: (router: Router) => void;
 	middlewares?: Middleware[];
 	onShutdown?: () => Promise<void> | void;
@@ -80,6 +104,8 @@ function isNotFoundError(err: unknown): boolean {
 export class CakebaseServer {
 	private readonly branchManager: BranchManager;
 	private readonly secretsVault: SecretsVault;
+	private readonly authService?: AuthService;
+	private readonly resolveCohortBranch?: (req: Request) => Promise<string | undefined> | string | undefined;
 	private readonly role: ServerRole;
 	private readonly port: number;
 	private readonly hostname: string;
@@ -97,11 +123,30 @@ export class CakebaseServer {
 	constructor(deps: CakebaseServerDeps) {
 		this.branchManager = deps.branchManager;
 		this.secretsVault = deps.secretsVault;
+		this.authService = deps.authService;
+		this.resolveCohortBranch = deps.resolveCohortBranch;
 		this.role = deps.role ?? "all";
 		this.port = deps.port ?? 8080;
 		this.hostname = deps.hostname ?? "127.0.0.1";
 		this.collections = deps.collections ?? [];
 		this.onShutdown = deps.onShutdown;
+
+		if (
+			deps.accessMode === "proxy_only" ||
+			(deps.allowedOrigins && deps.allowedOrigins.length > 0) ||
+			deps.proxySecret ||
+			deps.turnstileSecret
+		) {
+			this.middlewares.push(
+				createSecurityMiddleware({
+					accessMode: deps.accessMode,
+					proxySecret: deps.proxySecret,
+					allowedOrigins: deps.allowedOrigins,
+					turnstileSecret: deps.turnstileSecret,
+					turnstileFetch: deps.turnstileFetch,
+				}),
+			);
+		}
 
 		if (deps.middlewares) {
 			this.middlewares.push(...deps.middlewares);
@@ -109,9 +154,71 @@ export class CakebaseServer {
 
 		this.registerBuiltinRoutes();
 
+		if (deps.authService) {
+			registerAuthRoutes(this.router, {
+				authService: deps.authService,
+				branchManager: deps.branchManager,
+				turnstileSecret: deps.turnstileSecret,
+				turnstileFetch: deps.turnstileFetch,
+			});
+		}
+
+		if (deps.storageService) {
+			registerStorageRoutes(this.router, {
+				storageService: deps.storageService,
+				branchManager: deps.branchManager,
+			});
+		}
+
+		if (deps.rpcRegistry) {
+			registerRpcQueueRoutes(this.router, {
+				rpcRegistry: deps.rpcRegistry,
+				queue: deps.queue,
+				workflowEngine: deps.workflowEngine,
+				branchManager: deps.branchManager,
+			});
+		}
+
 		if (deps.extraRoutes) {
 			deps.extraRoutes(this.router);
 		}
+	}
+
+	private getCollectionSchema(name: string): CollectionSchema | undefined {
+		return this.collections.find((c) => c.name === name);
+	}
+
+	private async buildRlsContext(
+		req: Request,
+		branch: string,
+		tenantId: string,
+		row?: Record<string, unknown>,
+		input?: Record<string, unknown>,
+	): Promise<RlsContext> {
+		if (!this.authService) {
+			return { row, input };
+		}
+		const conn = await this.branchManager.getConnection(branch);
+		const principal = await this.authService.authenticateRequest(conn, req, branch);
+		if (!principal) {
+			return {
+				auth: { userId: "", role: "anon", orgIds: [], tenantId, branch, claims: {} },
+				row,
+				input,
+			};
+		}
+		return {
+			auth: {
+				userId: principal.userId,
+				role: principal.role,
+				orgIds: principal.orgIds,
+				tenantId: principal.tenantId,
+				branch: principal.branch,
+				claims: principal.claims,
+			},
+			row,
+			input,
+		};
 	}
 
 	registerRoute(method: string, pattern: string, handler: RouteHandler, opts?: RouteOptions): this {
@@ -354,10 +461,22 @@ export class CakebaseServer {
 				const conn = await this.branchManager.getConnection(ctx.requestContext.branch);
 				const limit = parseOptionalInt(ctx.url.searchParams.get("limit"));
 				const offset = parseOptionalInt(ctx.url.searchParams.get("offset"));
+				const schema = this.getCollectionSchema(ctx.params.name);
 				const records = await listRecords(conn, ctx.params.name, ctx.requestContext.tenantId, {
 					...(limit !== undefined ? { limit } : {}),
 					...(offset !== undefined ? { offset } : {}),
 				});
+				if (schema?.rls?.read) {
+					const baseRls = await this.buildRlsContext(
+						ctx.req,
+						ctx.requestContext.branch,
+						ctx.requestContext.tenantId,
+					);
+					const filtered = records.filter((row) =>
+						evaluateRls(schema.rls!.read!, { ...baseRls, row }),
+					);
+					return jsonResponse({ data: filtered });
+				}
 				return jsonResponse({ data: records });
 			},
 			{ roles: apiRoles, tag: "collections" },
@@ -369,6 +488,19 @@ export class CakebaseServer {
 			async (ctx) => {
 				const conn = await this.branchManager.getConnection(ctx.requestContext.branch);
 				const body = await readJsonBody(ctx.req);
+				const schema = this.getCollectionSchema(ctx.params.name);
+				if (schema?.rls?.write) {
+					const rlsCtx = await this.buildRlsContext(
+						ctx.req,
+						ctx.requestContext.branch,
+						ctx.requestContext.tenantId,
+						body,
+						body,
+					);
+					if (!evaluateRls(schema.rls.write, rlsCtx)) {
+						return jsonResponse({ error: "Forbidden by RLS policy" }, 403);
+					}
+				}
 				const record = await insertRecord(conn, ctx.params.name, ctx.requestContext.tenantId, body);
 				return jsonResponse({ data: record }, 201);
 			},
@@ -389,6 +521,18 @@ export class CakebaseServer {
 				if (!record) {
 					return jsonResponse({ error: "Not Found" }, 404);
 				}
+				const schema = this.getCollectionSchema(ctx.params.name);
+				if (schema?.rls?.read) {
+					const rlsCtx = await this.buildRlsContext(
+						ctx.req,
+						ctx.requestContext.branch,
+						ctx.requestContext.tenantId,
+						record,
+					);
+					if (!evaluateRls(schema.rls.read, rlsCtx)) {
+						return jsonResponse({ error: "Forbidden by RLS policy" }, 403);
+					}
+				}
 				return jsonResponse({ data: record });
 			},
 			{ roles: apiRoles, tag: "collections" },
@@ -400,6 +544,28 @@ export class CakebaseServer {
 			async (ctx) => {
 				const conn = await this.branchManager.getConnection(ctx.requestContext.branch);
 				const body = await readJsonBody(ctx.req);
+				const schema = this.getCollectionSchema(ctx.params.name);
+				if (schema?.rls?.write) {
+					const existing = await getRecord(
+						conn,
+						ctx.params.name,
+						ctx.requestContext.tenantId,
+						ctx.params.id,
+					);
+					if (!existing) {
+						return jsonResponse({ error: "Not Found" }, 404);
+					}
+					const rlsCtx = await this.buildRlsContext(
+						ctx.req,
+						ctx.requestContext.branch,
+						ctx.requestContext.tenantId,
+						existing,
+						body,
+					);
+					if (!evaluateRls(schema.rls.write, rlsCtx)) {
+						return jsonResponse({ error: "Forbidden by RLS policy" }, 403);
+					}
+				}
 				const record = await updateRecord(
 					conn,
 					ctx.params.name,
@@ -420,6 +586,27 @@ export class CakebaseServer {
 			"/v1/collections/:name/:id",
 			async (ctx) => {
 				const conn = await this.branchManager.getConnection(ctx.requestContext.branch);
+				const schema = this.getCollectionSchema(ctx.params.name);
+				if (schema?.rls?.delete) {
+					const existing = await getRecord(
+						conn,
+						ctx.params.name,
+						ctx.requestContext.tenantId,
+						ctx.params.id,
+					);
+					if (!existing) {
+						return jsonResponse({ error: "Not Found" }, 404);
+					}
+					const rlsCtx = await this.buildRlsContext(
+						ctx.req,
+						ctx.requestContext.branch,
+						ctx.requestContext.tenantId,
+						existing,
+					);
+					if (!evaluateRls(schema.rls.delete, rlsCtx)) {
+						return jsonResponse({ error: "Forbidden by RLS policy" }, 403);
+					}
+				}
 				const deleted = await deleteRecord(
 					conn,
 					ctx.params.name,
@@ -442,10 +629,24 @@ export class CakebaseServer {
 
 		this.inFlight++;
 		try {
-			const requestContext = await resolveRequestContext(req);
+			const requestContext = await resolveRequestContext(req, {
+				resolveCohortBranch: this.resolveCohortBranch,
+			});
 			return await runWithContext(requestContext, async () => {
 				const url = new URL(req.url);
 				const match = this.router.match(req.method, url.pathname);
+
+				if (req.method === "OPTIONS" && this.middlewares.length > 0) {
+					const routeCtx = {
+						req,
+						url,
+						params: {},
+						requestContext,
+						state: {},
+					};
+					const handler = composeMiddlewares(this.middlewares, () => new Response(null, { status: 204 }));
+					return await handler(routeCtx);
+				}
 
 				if (!match || !isRoleAllowed(match.route, this.role)) {
 					return jsonResponse(

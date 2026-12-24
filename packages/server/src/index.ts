@@ -26,3 +26,12 @@ export {
 	type CakebaseServerDeps,
 	type ServerAddress,
 } from "./server.ts";
+export {
+	createSecurityMiddleware,
+	verifyTurnstileToken,
+	type IdempotencyEntry,
+	type SecurityMiddlewareOptions,
+} from "./middleware/security.ts";
+export { registerAuthRoutes, type AuthRoutesDeps } from "./routes/auth.ts";
+export { registerStorageRoutes, type StorageRoutesDeps } from "./routes/storage.ts";
+export { registerRpcQueueRoutes, type RpcQueueRouteDeps } from "./routes/rpc-queue.ts";

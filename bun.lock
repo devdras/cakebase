@@ -11,8 +11,89 @@
         "typescript": "^5.8.0",
       },
     },
+    "packages/auth": {
+      "name": "@cakebase/auth",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cakebase/db": "workspace:*",
+      },
+    },
+    "packages/core": {
+      "name": "@cakebase/core",
+      "version": "0.1.0",
+      "bin": {
+        "cakebase": "./src/cli.ts",
+      },
+      "dependencies": {
+        "@cakebase/auth": "workspace:*",
+        "@cakebase/db": "workspace:*",
+        "@cakebase/queue": "workspace:*",
+        "@cakebase/rpc": "workspace:*",
+        "@cakebase/secrets": "workspace:*",
+        "@cakebase/server": "workspace:*",
+        "@cakebase/storage": "workspace:*",
+        "zod": "^3.25.0",
+      },
+    },
+    "packages/db": {
+      "name": "@cakebase/db",
+      "version": "0.1.0",
+    },
+    "packages/queue": {
+      "name": "@cakebase/queue",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cakebase/db": "workspace:*",
+      },
+    },
+    "packages/rpc": {
+      "name": "@cakebase/rpc",
+      "version": "0.1.0",
+      "dependencies": {
+        "zod": "^3.25.0",
+      },
+    },
+    "packages/secrets": {
+      "name": "@cakebase/secrets",
+      "version": "0.1.0",
+    },
+    "packages/server": {
+      "name": "@cakebase/server",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cakebase/auth": "workspace:*",
+        "@cakebase/db": "workspace:*",
+        "@cakebase/queue": "workspace:*",
+        "@cakebase/rpc": "workspace:*",
+        "@cakebase/secrets": "workspace:*",
+        "@cakebase/storage": "workspace:*",
+      },
+    },
+    "packages/storage": {
+      "name": "@cakebase/storage",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cakebase/db": "workspace:*",
+      },
+    },
   },
   "packages": {
+    "@cakebase/auth": ["@cakebase/auth@workspace:packages/auth"],
+
+    "@cakebase/core": ["@cakebase/core@workspace:packages/core"],
+
+    "@cakebase/db": ["@cakebase/db@workspace:packages/db"],
+
+    "@cakebase/queue": ["@cakebase/queue@workspace:packages/queue"],
+
+    "@cakebase/rpc": ["@cakebase/rpc@workspace:packages/rpc"],
+
+    "@cakebase/secrets": ["@cakebase/secrets@workspace:packages/secrets"],
+
+    "@cakebase/server": ["@cakebase/server@workspace:packages/server"],
+
+    "@cakebase/storage": ["@cakebase/storage@workspace:packages/storage"],
+
     "@oxlint/binding-android-arm-eabi": ["@oxlint/binding-android-arm-eabi@1.99.0", "", { "os": "android", "cpu": "arm" }, "sha512-eUYXRcx2R1OH1psDqbeWpnxuMtLEbzUxG3eYCdvXy3hXwh/AyWGvtjrb2jYIgbYIt2L2MbLfx5kZgH4RBgVb1w=="],
 
     "@oxlint/binding-android-arm64": ["@oxlint/binding-android-arm64@1.99.0", "", { "os": "android", "cpu": "arm64" }, "sha512-77CDZT1v8jmXOf+SOhoMsOc4IJ/CXP1IrfcR3YcfDsc89tZSgsOAQM8QZ91gYvv2og8EWQiL94/wEd/qSFn/DQ=="],
@@ -76,5 +157,7 @@
     "typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
     "undici-types": ["undici-types@8.9.0", "", {}, "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="],
+
+    "zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
   }
 }
