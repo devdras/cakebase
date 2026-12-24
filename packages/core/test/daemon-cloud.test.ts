@@ -115,7 +115,7 @@ describe("daemon & worktree detection", () => {
 
 		let daemonReadyRole = "";
 		let clientReadyRole = "";
-		let statePath: string;
+		const statePath = join(dataDir, ".cakebase-daemon.json");
 
 		const daemonPromise = runWorktreeDevDaemon({
 			cwd: dataDir,
@@ -140,7 +140,6 @@ describe("daemon & worktree detection", () => {
 		});
 
 		// Wait until daemon writes state file
-		statePath = join(dataDir, ".cakebase-daemon.json");
 		for (let i = 0; i < 40 && !existsSync(statePath); i += 1) {
 			await new Promise((r) => setTimeout(r, 10));
 		}

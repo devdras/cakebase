@@ -8,4 +8,5 @@ dist/
 coverage/
 .DS_Store
 .cakebase-daemon.json
+*.tsbuildinfo
 *.log

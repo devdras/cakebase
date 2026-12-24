@@ -31,6 +31,7 @@ import type { StorageService } from "@cakebase/storage";
 import { serveAdminAsset } from "./admin-assets.ts";
 import { resolveRequestContext, runWithContext } from "./context.ts";
 import { createSecurityMiddleware } from "./middleware/security.ts";
+import { RealtimeHub, registerRealtimeRoutes } from "./realtime.ts";
 import { registerAiRoutes } from "./routes/ai.ts";
 import { registerAuthRoutes } from "./routes/auth.ts";
 import { registerObservabilityRoutes } from "./routes/observability.ts";
@@ -46,6 +47,11 @@ import {
 	composeMiddlewares,
 	isRoleAllowed,
 } from "./router.ts";
+import {
+	type CakebaseWebSocketData,
+	type WebSocketRouteHandlers,
+	WebSocketRouter,
+} from "./websocket.ts";
 
 export interface CakebaseServerDeps {
 	branchManager: BranchManager;
@@ -76,6 +82,7 @@ export interface CakebaseServerDeps {
 	collections?: CollectionSchema[];
 	resolveCohortBranch?: (req: Request) => Promise<string | undefined> | string | undefined;
 	extraRoutes?: (router: Router) => void;
+	extraWebSockets?: (wsRouter: WebSocketRouter) => void;
 	middlewares?: Middleware[];
 	onShutdown?: () => Promise<void> | void;
 }
@@ -137,6 +144,8 @@ export class CakebaseServer {
 	private readonly collections: CollectionSchema[];
 	private readonly onShutdown?: () => Promise<void> | void;
 	private readonly router = new Router();
+	private readonly wsRouter = new WebSocketRouter();
+	public readonly realtimeHub = new RealtimeHub();
 	private readonly middlewares: Middleware[] = [];
 	private readonly daemonWorktrees = new Map<
 		string,
@@ -144,7 +153,7 @@ export class CakebaseServer {
 	>();
 	private readonly startedAt = Date.now();
 
-	private bunServer: ReturnType<typeof Bun.serve> | null = null;
+	private bunServer: ReturnType<typeof Bun.serve<CakebaseWebSocketData>> | null = null;
 	private inFlight = 0;
 	private draining = false;
 	private drainResolvers: Array<() => void> = [];
@@ -244,9 +253,27 @@ export class CakebaseServer {
 			});
 		}
 
+		registerRealtimeRoutes(this.router, this.wsRouter, this.realtimeHub, () =>
+			this.bunServer ? (topic, data) => this.bunServer?.publish(topic, data) : undefined,
+		);
+
 		if (deps.extraRoutes) {
 			deps.extraRoutes(this.router);
 		}
+
+		if (deps.extraWebSockets) {
+			deps.extraWebSockets(this.wsRouter);
+		}
+	}
+
+	registerWebSocket(pattern: string, handlers: WebSocketRouteHandlers): this {
+		this.wsRouter.add(pattern, handlers);
+		return this;
+	}
+
+	publish(topic: string, data: string | Uint8Array): number {
+		if (!this.bunServer) return 0;
+		return this.bunServer.publish(topic, data);
 	}
 
 	private getCollectionSchema(name: string): CollectionSchema | undefined {
@@ -644,6 +671,14 @@ export class CakebaseServer {
 					}
 				}
 				const record = await insertRecord(conn, ctx.params.name, ctx.requestContext.tenantId, body);
+				this.realtimeHub.publishCollectionEvent({
+					type: "create",
+					collection: ctx.params.name,
+					branch: ctx.requestContext.branch,
+					tenantId: ctx.requestContext.tenantId,
+					recordId: String(record.id ?? ""),
+					record,
+				});
 				return jsonResponse({ data: record }, 201);
 			},
 			{ roles: apiRoles, tag: "collections" },
@@ -718,6 +753,14 @@ export class CakebaseServer {
 				if (!record) {
 					return jsonResponse({ error: "Not Found" }, 404);
 				}
+				this.realtimeHub.publishCollectionEvent({
+					type: "update",
+					collection: ctx.params.name,
+					branch: ctx.requestContext.branch,
+					tenantId: ctx.requestContext.tenantId,
+					recordId: ctx.params.id,
+					record,
+				});
 				return jsonResponse({ data: record });
 			},
 			{ roles: apiRoles, tag: "collections" },
@@ -758,6 +801,13 @@ export class CakebaseServer {
 				if (!deleted) {
 					return jsonResponse({ error: "Not Found" }, 404);
 				}
+				this.realtimeHub.publishCollectionEvent({
+					type: "delete",
+					collection: ctx.params.name,
+					branch: ctx.requestContext.branch,
+					tenantId: ctx.requestContext.tenantId,
+					recordId: ctx.params.id,
+				});
 				return jsonResponse({ deleted: true, id: ctx.params.id });
 			},
 			{ roles: apiRoles, tag: "collections" },
@@ -861,10 +911,73 @@ export class CakebaseServer {
 		}
 
 		this.draining = false;
-		this.bunServer = Bun.serve({
+		const self = this;
+		this.bunServer = Bun.serve<CakebaseWebSocketData>({
 			hostname: this.hostname,
 			port: this.port,
-			fetch: (req) => this.fetch(req),
+			fetch: async (req, server) => {
+				if (req.headers.get("upgrade")?.toLowerCase() === "websocket") {
+					const url = new URL(req.url);
+					const wsMatch = self.wsRouter.match(url.pathname);
+					if (!wsMatch) {
+						return jsonResponse({ error: "WebSocket route not found" }, 404);
+					}
+					const requestContext = await resolveRequestContext(req, {
+						resolveCohortBranch: self.resolveCohortBranch,
+					});
+					let state: Record<string, unknown> = {};
+					if (wsMatch.route.handlers.upgrade) {
+						const result = await wsMatch.route.handlers.upgrade({
+							req,
+							url,
+							params: wsMatch.params,
+							requestContext,
+						});
+						if (result instanceof Response) {
+							return result;
+						}
+						if (result && typeof result === "object") {
+							state = result;
+						}
+					}
+					const upgraded = server.upgrade(req, {
+						data: {
+							routePattern: wsMatch.route.pattern,
+							params: wsMatch.params,
+							requestContext,
+							url,
+							state,
+						},
+					});
+					if (!upgraded) {
+						return jsonResponse({ error: "WebSocket upgrade failed" }, 400);
+					}
+					return undefined;
+				}
+				return self.fetch(req);
+			},
+			websocket: {
+				open: (ws) => {
+					const route = self.wsRouter.getByPattern(ws.data.routePattern);
+					void route?.handlers.open?.(ws);
+				},
+				message: (ws, message) => {
+					const route = self.wsRouter.getByPattern(ws.data.routePattern);
+					void route?.handlers.message?.(ws, message);
+				},
+				close: (ws, code, reason) => {
+					const route = self.wsRouter.getByPattern(ws.data.routePattern);
+					void route?.handlers.close?.(ws, code, reason);
+				},
+				drain: (ws) => {
+					const route = self.wsRouter.getByPattern(ws.data.routePattern);
+					route?.handlers.drain?.(ws);
+				},
+			},
+		});
+
+		this.realtimeHub.setWsPublisher((topic, data) => {
+			this.bunServer?.publish(topic, data);
 		});
 
 		const port = this.bunServer.port ?? this.port;

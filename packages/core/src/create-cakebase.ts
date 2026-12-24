@@ -36,7 +36,13 @@ import {
 	loadFunctionsFromDir,
 } from "@cakebase/rpc";
 import { type SecretMetadata, SecretsVault } from "@cakebase/secrets";
-import { CakebaseServer, type Middleware, type Router, type ServerAddress } from "@cakebase/server";
+import {
+	CakebaseServer,
+	type Middleware,
+	type Router,
+	type ServerAddress,
+	type WebSocketRouter,
+} from "@cakebase/server";
 import { type ClamAvScanOptions, LocalFsStorageAdapter, StorageService } from "@cakebase/storage";
 import { type CakebaseConfig, loadConfigFromDisk } from "./config.ts";
 
@@ -61,6 +67,7 @@ export interface CreateCakebaseOptions extends CakebaseConfig {
 	mcpOverrides?: { devEnabled?: boolean; prodEnabled?: boolean };
 	webhookFetch?: (url: string, init: RequestInit) => Promise<Response>;
 	extraRoutes?: (router: Router) => void;
+	extraWebSockets?: (wsRouter: WebSocketRouter) => void;
 	middlewares?: Middleware[];
 }
 
@@ -98,6 +105,7 @@ export async function createCakebase(
 	const {
 		cwd,
 		extraRoutes,
+		extraWebSockets,
 		middlewares,
 		jwtSecret,
 		proxySecret,
@@ -315,6 +323,7 @@ export async function createCakebase(
 		hostname: config.hostname ?? "127.0.0.1",
 		collections,
 		extraRoutes,
+		extraWebSockets,
 		middlewares,
 		onShutdown: async () => {
 			workflows.stop();

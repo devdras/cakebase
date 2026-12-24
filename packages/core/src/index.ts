@@ -41,14 +41,21 @@ export {
 
 export {
 	CakebaseServer,
+	RealtimeHub,
 	Router,
+	WebSocketRouter,
+	branchTopic,
 	getCurrentContext,
 	resolveRequestContext,
 	runWithContext,
+	type CakebaseWebSocketData,
+	type CollectionRealtimeEvent,
 	type Middleware,
 	type RouteContext,
 	type RouteHandler,
 	type ServerRole,
+	type WebSocketRouteHandlers,
+	type WebSocketUpgradeContext,
 } from "@cakebase/server";
 
 export {

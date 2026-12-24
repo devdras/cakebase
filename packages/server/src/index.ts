@@ -33,3 +33,19 @@ export {
 } from "./routes/observability.ts";
 export { registerProductRoutes, type ProductRouteDeps } from "./routes/product.ts";
 export { registerAiRoutes, type AiRouteDeps } from "./routes/ai.ts";
+export {
+	branchTopic,
+	WebSocketRouter,
+	type CakebaseWebSocketData,
+	type WebSocketRouteDefinition,
+	type WebSocketRouteHandlers,
+	type WebSocketRouteMatch,
+	type WebSocketUpgradeContext,
+} from "./websocket.ts";
+export {
+	RealtimeHub,
+	registerRealtimeRoutes,
+	type BroadcastMessage,
+	type CollectionRealtimeEvent,
+	type RealtimeHubOptions,
+} from "./realtime.ts";
