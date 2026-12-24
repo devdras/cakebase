@@ -66,7 +66,7 @@ describe("apps/docs build & content verification", async () => {
 			}
 		}
 
-		expect(refs.size).toBe(6);
+		expect(refs.size).toBe(8);
 		for (const name of refs) {
 			const examplePath = join(REPO_ROOT, "examples", name);
 			expect(existsSync(examplePath)).toBe(true);

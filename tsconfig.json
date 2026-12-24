@@ -22,6 +22,8 @@
 		{ "path": "examples/supabase-slack-clone" },
 		{ "path": "examples/supabase-saas-starter" },
 		{ "path": "examples/realtime-arena-game" },
-		{ "path": "examples/vps-5-dollar-deploy" }
+		{ "path": "examples/vps-5-dollar-deploy" },
+		{ "path": "examples/electron-sidecar-app" },
+		{ "path": "examples/bun-desktop-app" }
 	]
 }

@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Cakebase Desktop Notes</title>
+		<style>
+			:root {
+				color-scheme: dark;
+				--bg: #14100d;
+				--panel: #1e1814;
+				--panel-2: #28201b;
+				--border: #3a2f27;
+				--text: #f7efe8;
+				--muted: #b6a596;
+				--accent: #f59e0b;
+				--accent-soft: rgba(245, 158, 11, 0.16);
+				--danger: #ef4444;
+				--ok: #22c55e;
+				--radius: 12px;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				font-family:
+					ui-sans-serif,
+					-apple-system,
+					BlinkMacSystemFont,
+					"Segoe UI",
+					Roboto,
+					sans-serif;
+				background: radial-gradient(circle at top right, #2b1f15 0%, var(--bg) 52%);
+				color: var(--text);
+				min-height: 100vh;
+				display: flex;
+				flex-direction: column;
+			}
+			header {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 16px;
+				padding: 16px 24px;
+				border-bottom: 1px solid var(--border);
+				background: rgba(20, 16, 13, 0.85);
+			}
+			.brand {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+			}
+			.brand h1 {
+				margin: 0;
+				font-size: 18px;
+				font-weight: 700;
+				letter-spacing: -0.02em;
+			}
+			.brand p {
+				margin: 2px 0 0;
+				font-size: 12px;
+				color: var(--muted);
+			}
+			.target-bar {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				flex-wrap: wrap;
+			}
+			.badge {
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+				padding: 5px 10px;
+				border-radius: 999px;
+				font-size: 12px;
+				font-weight: 600;
+				border: 1px solid var(--border);
+				background: var(--panel);
+			}
+			.dot {
+				width: 8px;
+				height: 8px;
+				border-radius: 999px;
+				background: var(--ok);
+			}
+			.dot.remote {
+				background: var(--accent);
+			}
+			main {
+				display: grid;
+				grid-template-columns: 340px 1fr;
+				gap: 20px;
+				padding: 20px 24px;
+				flex: 1;
+				max-width: 1280px;
+				width: 100%;
+				margin: 0 auto;
+			}
+			.card {
+				background: var(--panel);
+				border: 1px solid var(--border);
+				border-radius: var(--radius);
+				padding: 16px;
+				display: flex;
+				flex-direction: column;
+				gap: 12px;
+			}
+			.card h2 {
+				margin: 0;
+				font-size: 14px;
+				font-weight: 600;
+				color: var(--muted);
+				text-transform: uppercase;
+				letter-spacing: 0.05em;
+			}
+			label {
+				display: flex;
+				flex-direction: column;
+				gap: 6px;
+				font-size: 12px;
+				color: var(--muted);
+			}
+			input,
+			textarea {
+				width: 100%;
+				border: 1px solid var(--border);
+				border-radius: 8px;
+				background: var(--bg);
+				color: var(--text);
+				padding: 9px 11px;
+				font: inherit;
+				font-size: 14px;
+			}
+			textarea {
+				resize: vertical;
+				min-height: 110px;
+			}
+			input:focus,
+			textarea:focus {
+				outline: none;
+				border-color: var(--accent);
+			}
+			.row {
+				display: flex;
+				gap: 8px;
+				flex-wrap: wrap;
+			}
+			button {
+				appearance: none;
+				border: 1px solid var(--border);
+				border-radius: 8px;
+				background: var(--panel-2);
+				color: var(--text);
+				padding: 8px 13px;
+				font: inherit;
+				font-size: 13px;
+				font-weight: 600;
+				cursor: pointer;
+				transition:
+					border-color 0.15s ease,
+					background 0.15s ease;
+			}
+			button:hover {
+				border-color: var(--accent);
+			}
+			button.primary {
+				background: var(--accent);
+				border-color: var(--accent);
+				color: #14100d;
+			}
+			button.danger {
+				color: #fecaca;
+				border-color: rgba(239, 68, 68, 0.35);
+			}
+			button.danger:hover {
+				border-color: var(--danger);
+				background: rgba(239, 68, 68, 0.15);
+			}
+			.note-list {
+				display: flex;
+				flex-direction: column;
+				gap: 10px;
+			}
+			.note {
+				border: 1px solid var(--border);
+				border-radius: 10px;
+				padding: 12px 14px;
+				background: var(--panel-2);
+				display: flex;
+				flex-direction: column;
+				gap: 6px;
+			}
+			.note.pinned {
+				border-color: var(--accent);
+				background: linear-gradient(180deg, var(--accent-soft), var(--panel-2) 55%);
+			}
+			.note-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+			}
+			.note-title {
+				font-weight: 700;
+				font-size: 15px;
+			}
+			.note-body {
+				margin: 0;
+				color: #e7ddd4;
+				font-size: 13px;
+				white-space: pre-wrap;
+				line-height: 1.45;
+			}
+			.mono-box {
+				background: var(--bg);
+				border: 1px solid var(--border);
+				border-radius: 8px;
+				padding: 12px;
+				font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+				font-size: 12px;
+				color: #f3e8dc;
+				white-space: pre-wrap;
+				max-height: 220px;
+				overflow: auto;
+				margin: 0;
+			}
+			.sync-log {
+				display: flex;
+				flex-direction: column;
+				gap: 6px;
+				font-size: 12px;
+				color: var(--muted);
+			}
+			.sync-item {
+				padding: 6px 10px;
+				border-radius: 6px;
+				background: var(--bg);
+				border: 1px solid var(--border);
+			}
+			.status {
+				font-size: 12px;
+				color: var(--muted);
+				min-height: 18px;
+			}
+			@media (max-width: 860px) {
+				main {
+					grid-template-columns: 1fr;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<header>
+			<div class="brand">
+				<svg
+					width="36"
+					height="36"
+					viewBox="0 0 36 36"
+					fill="none"
+					xmlns="http://www.w3.org/2000/svg"
+					aria-hidden="true"
+				>
+					<rect width="36" height="36" rx="10" fill="#28201b" stroke="#3a2f27" />
+					<path d="M9 19h18v7a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3v-7Z" fill="#f59e0b" />
+					<path
+						d="M9 18c0-2.5 2-4 4.5-4h9c2.5 0 4.5 1.5 4.5 4v1.5c-1.2 1-2.3 1-3.5 0-1.3 1.2-2.7 1.2-4 0-1.3 1.2-2.7 1.2-4 0-1.2 1-2.3 1-3.5 0V18Z"
+						fill="#fef3c7"
+					/>
+					<rect x="17" y="8" width="2" height="6" rx="1" fill="#f7efe8" />
+					<circle cx="18" cy="7" r="2" fill="#fb923c" />
+				</svg>
+				<div>
+					<h1>Cakebase Desktop Notes</h1>
+					<p>Bun 1.5 AOT Sidecar &middot; proxy_only &middot; WAL SQLite</p>
+				</div>
+			</div>
+
+			<div class="target-bar">
+				<span class="badge" id="target-badge">
+					<span class="dot" id="target-dot"></span>
+					<span id="target-label">Local Sidecar</span>
+				</span>
+				<input
+					id="remote-url"
+					type="text"
+					placeholder="https://cloud.example.com"
+					style="width: 210px; padding: 6px 10px; font-size: 12px"
+				/>
+				<button id="switch-target-btn" type="button">Switch Target</button>
+			</div>
+		</header>
+
+		<main>
+			<section style="display: flex; flex-direction: column; gap: 16px">
+				<form class="card" id="note-form">
+					<h2>New Note</h2>
+					<label>
+						Title
+						<input id="note-title" type="text" placeholder="Release checklist" required />
+					</label>
+					<label>
+						Body
+						<textarea id="note-body" placeholder="Write offline-first notes..."></textarea>
+					</label>
+					<div class="row">
+						<button class="primary" type="submit">Save Note</button>
+						<button id="refresh-btn" type="button">Refresh</button>
+					</div>
+					<div class="status" id="status-line"></div>
+				</form>
+
+				<div class="card">
+					<h2>Actions &amp; Sync Workflow</h2>
+					<div class="row">
+						<button id="export-btn" type="button">Export Markdown</button>
+						<button id="sync-btn" type="button">Trigger Sync</button>
+					</div>
+					<div class="sync-log" id="sync-log"></div>
+				</div>
+			</section>
+
+			<section style="display: flex; flex-direction: column; gap: 16px">
+				<div class="card">
+					<h2>Notes</h2>
+					<div class="note-list" id="note-list"></div>
+				</div>
+
+				<div class="card" id="markdown-card" style="display: none">
+					<div class="note-head">
+						<h2>Markdown Export</h2>
+						<button id="close-md-btn" type="button">Hide</button>
+					</div>
+					<pre class="mono-box" id="markdown-output"></pre>
+				</div>
+			</section>
+		</main>
+
+		<script>
+			const api = window.cakebaseDesktop;
+			const statusLine = document.getElementById("status-line");
+			const noteList = document.getElementById("note-list");
+			const syncLogEl = document.getElementById("sync-log");
+			const targetDot = document.getElementById("target-dot");
+			const targetLabel = document.getElementById("target-label");
+			const remoteInput = document.getElementById("remote-url");
+			const markdownCard = document.getElementById("markdown-card");
+			const markdownOutput = document.getElementById("markdown-output");
+
+			let isRemote = false;
+
+			function setStatus(msg) {
+				statusLine.textContent = msg;
+			}
+
+			async function requestJson(path, opts = {}) {
+				const res = await api.request({
+					path,
+					method: opts.method || "GET",
+					headers: opts.body
+						? { "content-type": "application/json", ...(opts.headers || {}) }
+						: opts.headers,
+					body: opts.body ? JSON.stringify(opts.body) : undefined,
+				});
+				if (!res.ok) {
+					throw new Error(`${res.status} ${res.statusText}: ${res.body}`);
+				}
+				return res.body ? JSON.parse(res.body) : null;
+			}
+
+			async function refreshTarget() {
+				const target = await api.getTarget();
+				if (!target) return;
+				isRemote = Boolean(target.isRemote);
+				targetDot.classList.toggle("remote", isRemote);
+				targetLabel.textContent = isRemote ? "Hosted Cloud" : "Local Sidecar";
+			}
+
+			function renderNotes(items) {
+				noteList.innerHTML = "";
+				const sorted = [...items].sort(
+					(a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)),
+				);
+				if (sorted.length === 0) {
+					const empty = document.createElement("p");
+					empty.style.color = "#b6a596";
+					empty.style.margin = "0";
+					empty.textContent = "No notes yet. Create one on the left.";
+					noteList.appendChild(empty);
+					return;
+				}
+				for (const note of sorted) {
+					const el = document.createElement("article");
+					el.className = "note" + (note.pinned ? " pinned" : "");
+
+					const head = document.createElement("div");
+					head.className = "note-head";
+
+					const title = document.createElement("div");
+					title.className = "note-title";
+					title.textContent = (note.pinned ? "★ " : "") + String(note.title || "Untitled");
+
+					const actions = document.createElement("div");
+					actions.className = "row";
+
+					const pinBtn = document.createElement("button");
+					pinBtn.type = "button";
+					pinBtn.textContent = note.pinned ? "Unpin" : "Pin";
+					pinBtn.onclick = async () => {
+						await requestJson("/v1/rpc/desktop.togglePin", {
+							method: "POST",
+							body: { id: note.id },
+						});
+						await loadAll();
+						setStatus("Updated pin state.");
+					};
+
+					const delBtn = document.createElement("button");
+					delBtn.type = "button";
+					delBtn.className = "danger";
+					delBtn.textContent = "Delete";
+					delBtn.onclick = async () => {
+						await requestJson(`/v1/collections/notes/${encodeURIComponent(note.id)}`, {
+							method: "DELETE",
+						});
+						await loadAll();
+						setStatus("Deleted note.");
+					};
+
+					actions.appendChild(pinBtn);
+					actions.appendChild(delBtn);
+					head.appendChild(title);
+					head.appendChild(actions);
+					el.appendChild(head);
+
+					if (note.body) {
+						const body = document.createElement("p");
+						body.className = "note-body";
+						body.textContent = String(note.body);
+						el.appendChild(body);
+					}
+					noteList.appendChild(el);
+				}
+			}
+
+			function renderSyncLog(items) {
+				syncLogEl.innerHTML = "";
+				if (items.length === 0) {
+					syncLogEl.textContent = "No sync runs recorded yet.";
+					return;
+				}
+				for (const item of items.slice(-5).reverse()) {
+					const row = document.createElement("div");
+					row.className = "sync-item";
+					row.textContent = String(item.summary || item.direction || "");
+					syncLogEl.appendChild(row);
+				}
+			}
+
+			async function loadAll() {
+				const [notesRes, syncRes] = await Promise.all([
+					requestJson("/v1/collections/notes"),
+					requestJson("/v1/collections/sync_log"),
+				]);
+				renderNotes(notesRes?.data || []);
+				renderSyncLog(syncRes?.data || []);
+			}
+
+			document.getElementById("note-form").addEventListener("submit", async (e) => {
+				e.preventDefault();
+				const title = document.getElementById("note-title").value.trim();
+				const body = document.getElementById("note-body").value;
+				if (!title) return;
+				await requestJson("/v1/collections/notes", {
+					method: "POST",
+					body: { title, body, pinned: false },
+				});
+				document.getElementById("note-title").value = "";
+				document.getElementById("note-body").value = "";
+				await loadAll();
+				setStatus("Saved note to Cakebase.");
+			});
+
+			document.getElementById("refresh-btn").addEventListener("click", () => {
+				loadAll().then(() => setStatus("Refreshed."));
+			});
+
+			document.getElementById("export-btn").addEventListener("click", async () => {
+				const res = await requestJson("/v1/rpc/desktop.exportMarkdown", {
+					method: "POST",
+					body: {},
+				});
+				markdownOutput.textContent = String(res?.result ?? "");
+				markdownCard.style.display = "flex";
+				setStatus("Exported Markdown via RPC.");
+			});
+
+			document.getElementById("close-md-btn").addEventListener("click", () => {
+				markdownCard.style.display = "none";
+			});
+
+			document.getElementById("sync-btn").addEventListener("click", async () => {
+				const res = await requestJson("/v1/rpc/desktop.triggerSync", {
+					method: "POST",
+					body: { direction: "push" },
+				});
+				setStatus(`Triggered cloudSyncWorkflow (${res?.result?.runId || "ok"}).`);
+				setTimeout(() => {
+					void loadAll();
+				}, 250);
+			});
+
+			document.getElementById("switch-target-btn").addEventListener("click", async () => {
+				const remoteUrl = remoteInput.value.trim();
+				const nextUrl = isRemote || !remoteUrl ? "local" : remoteUrl;
+				await api.switchTarget({ url: nextUrl });
+				await refreshTarget();
+				await loadAll();
+				setStatus(`Switched target to ${nextUrl}.`);
+			});
+
+			(async () => {
+				try {
+					await refreshTarget();
+					await loadAll();
+				} catch (err) {
+					setStatus(String(err));
+				}
+			})();
+		</script>
+	</body>
+</html>

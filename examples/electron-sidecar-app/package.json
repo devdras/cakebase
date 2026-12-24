@@ -1,0 +1,17 @@
+{
+	"name": "@cakebase/example-electron-sidecar",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"dependencies": {
+		"@cakebase/core": "workspace:*",
+		"@cakebase/sdk": "workspace:*",
+		"zod": "^3.25.0"
+	},
+	"scripts": {
+		"dev:backend": "bun run src/backend-entry.ts",
+		"build:sidecar": "bun compile src/backend-entry.ts --outfile dist/cakebase-sidecar",
+		"typecheck": "bun check -p tsconfig.json",
+		"test": "bun test"
+	}
+}

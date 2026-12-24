@@ -43,14 +43,16 @@ bun run --cwd apps/docs dev
 
 ## Examples (`examples/`)
 
-| Example                                                                              | Description                                                                                                   | Run Command                                                |
-| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| [`examples/pocketbase-beszel-monitor`](examples/pocketbase-beszel-monitor/README.md) | Beszel server monitoring hub redo (Library Mode, 3-file SQLite, OTLP `logs.db`, alerts)                       | `bun run examples/pocketbase-beszel-monitor/src/server.ts` |
-| [`examples/pocketbase-realtime-blog`](examples/pocketbase-realtime-blog/README.md)   | Realtime Blog + Media CMS redo (Appliance Mode, AST RLS, ClamAV, `Bun.Image` WebP, i18n)                      | `bun run examples/pocketbase-realtime-blog/src/server.ts`  |
-| [`examples/supabase-slack-clone`](examples/supabase-slack-clone/README.md)           | Multi-tenant Slack clone (`proxy_only` BFF, org AST RLS, `/ws/chat/:channelId`, `Idempotency-Key`)            | `bun run examples/supabase-slack-clone/src/server.ts`      |
-| [`examples/supabase-saas-starter`](examples/supabase-saas-starter/README.md)         | SaaS Starter redo (Argon2id/TOTP, durable billing workflow, AI budget caps, OpenFeature rollback)             | `bun run examples/supabase-saas-starter/src/server.ts`     |
-| [`examples/realtime-arena-game`](examples/realtime-arena-game/README.md)             | Neon Orb Arena multiplayer game (30Hz server-authoritative WS, live flag tuning, durable XP workflow)         | `bun run examples/realtime-arena-game/src/server.ts`       |
-| [`examples/vps-5-dollar-deploy`](examples/vps-5-dollar-deploy/README.md)             | Full-stack $5/mo VPS kit (hardened `systemd`, `Caddyfile`, SSH tunnel `/_admin`, `VACUUM INTO` S3/R2 backups) | `bun run examples/vps-5-dollar-deploy/src/server.ts`       |
+| Example                                                                              | Description                                                                                                      | Run Command                                                |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| [`examples/pocketbase-beszel-monitor`](examples/pocketbase-beszel-monitor/README.md) | Beszel server monitoring hub redo (Library Mode, 3-file SQLite, OTLP `logs.db`, alerts)                          | `bun run examples/pocketbase-beszel-monitor/src/server.ts` |
+| [`examples/pocketbase-realtime-blog`](examples/pocketbase-realtime-blog/README.md)   | Realtime Blog + Media CMS redo (Appliance Mode, AST RLS, ClamAV, `Bun.Image` WebP, i18n)                         | `bun run examples/pocketbase-realtime-blog/src/server.ts`  |
+| [`examples/supabase-slack-clone`](examples/supabase-slack-clone/README.md)           | Multi-tenant Slack clone (`proxy_only` BFF, org AST RLS, `/ws/chat/:channelId`, `Idempotency-Key`)               | `bun run examples/supabase-slack-clone/src/server.ts`      |
+| [`examples/supabase-saas-starter`](examples/supabase-saas-starter/README.md)         | SaaS Starter redo (Argon2id/TOTP, durable billing workflow, AI budget caps, OpenFeature rollback)                | `bun run examples/supabase-saas-starter/src/server.ts`     |
+| [`examples/realtime-arena-game`](examples/realtime-arena-game/README.md)             | Neon Orb Arena multiplayer game (30Hz server-authoritative WS, live flag tuning, durable XP workflow)            | `bun run examples/realtime-arena-game/src/server.ts`       |
+| [`examples/vps-5-dollar-deploy`](examples/vps-5-dollar-deploy/README.md)             | Full-stack $5/mo VPS kit (hardened `systemd`, `Caddyfile`, SSH tunnel `/_admin`, `VACUUM INTO` S3/R2 backups)    | `bun run examples/vps-5-dollar-deploy/src/server.ts`       |
+| [`examples/electron-sidecar-app`](examples/electron-sidecar-app/README.md)           | Electron Notes app with compiled AOT sidecar (`proxy_only`, `safeStorage`, IPC preload, zero `electron-rebuild`) | `bun test examples/electron-sidecar-app`                   |
+| [`examples/bun-desktop-app`](examples/bun-desktop-app/README.md)                     | In-process Library Mode desktop app (Electrobun native window + Tauri config + `Bun.WebView` headless E2E)       | `bun run examples/bun-desktop-app/src/desktop.ts`          |
 
 ## Deploying on a $5/month VPS
 

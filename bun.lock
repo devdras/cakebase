@@ -32,6 +32,23 @@
         "zod": "^3.25.0",
       },
     },
+    "examples/bun-desktop-app": {
+      "name": "@cakebase/example-bun-desktop",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cakebase/core": "workspace:*",
+        "zod": "^3.25.0",
+      },
+    },
+    "examples/electron-sidecar-app": {
+      "name": "@cakebase/example-electron-sidecar",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cakebase/core": "workspace:*",
+        "@cakebase/sdk": "workspace:*",
+        "zod": "^3.25.0",
+      },
+    },
     "examples/pocketbase-beszel-monitor": {
       "name": "@cakebase/example-beszel-monitor",
       "version": "0.1.0",
@@ -254,6 +271,10 @@
     "@cakebase/docs": ["@cakebase/docs@workspace:apps/docs"],
 
     "@cakebase/example-beszel-monitor": ["@cakebase/example-beszel-monitor@workspace:examples/pocketbase-beszel-monitor"],
+
+    "@cakebase/example-bun-desktop": ["@cakebase/example-bun-desktop@workspace:examples/bun-desktop-app"],
+
+    "@cakebase/example-electron-sidecar": ["@cakebase/example-electron-sidecar@workspace:examples/electron-sidecar-app"],
 
     "@cakebase/example-realtime-arena": ["@cakebase/example-realtime-arena@workspace:examples/realtime-arena-game"],
 

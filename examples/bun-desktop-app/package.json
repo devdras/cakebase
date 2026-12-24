@@ -1,0 +1,15 @@
+{
+	"name": "@cakebase/example-bun-desktop",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"dependencies": {
+		"@cakebase/core": "workspace:*",
+		"zod": "^3.25.0"
+	},
+	"scripts": {
+		"start": "bun run src/desktop.ts",
+		"typecheck": "bun check -p tsconfig.json",
+		"test": "bun test"
+	}
+}

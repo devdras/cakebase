@@ -1,0 +1,25 @@
+appId: dev.cakebase.desktop-notes
+productName: Cakebase Desktop Notes
+directories:
+  output: release
+files:
+  - electron/**/*
+  - package.json
+extraResources:
+  - from: dist/cakebase-sidecar
+    to: cakebase-sidecar
+mac:
+  category: public.app-category.productivity
+  target:
+    - dmg
+    - zip
+linux:
+  target:
+    - AppImage
+    - deb
+win:
+  target:
+    - nsis
+  extraResources:
+    - from: dist/cakebase-sidecar.exe
+      to: cakebase-sidecar.exe

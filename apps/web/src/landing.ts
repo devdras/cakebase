@@ -295,9 +295,9 @@ export function renderLandingHtml(): string {
 				<div class="container">
 					<div class="section-head">
 						<span class="section-kicker">Starter Examples</span>
-						<h2 class="section-title">Six real-world blueprints.</h2>
+						<h2 class="section-title">Eight real-world blueprints.</h2>
 						<p class="section-desc">
-							Clone, tweak, and deploy full-stack apps built cleanly on Cakebase primitives.
+							Clone, tweak, and deploy web, realtime, desktop, and VPS apps built cleanly on Cakebase primitives.
 						</p>
 					</div>
 
@@ -337,6 +337,18 @@ export function renderLandingHtml(): string {
 							<h3>$5 VPS Deploy Kit</h3>
 							<p>Single binary, systemd unit, and Caddyfile with auto-HTTPS and SSE flush_interval -1.</p>
 							<span class="example-link-label">Deploy guide →</span>
+						</a>
+						<a class="example-card" href="/docs/examples-showcase#7-electron-sidecar-desktop-app-examples-electron-sidecar-app">
+							<span class="example-emoji">⚡</span>
+							<h3>Electron Sidecar</h3>
+							<p>Offline-first Notes app using a compiled AOT sidecar, safeStorage, and zero electron-rebuild.</p>
+							<span class="example-link-label">View guide →</span>
+						</a>
+						<a class="example-card" href="/docs/examples-showcase#8-in-process-bun-desktop-app-examples-bun-desktop-app">
+							<span class="example-emoji">🪟</span>
+							<h3>Bun Desktop App</h3>
+							<p>In-process Library Mode with Electrobun native windows and Bun.WebView headless E2E tests.</p>
+							<span class="example-link-label">View guide →</span>
 						</a>
 					</div>
 				</div>
