@@ -1,0 +1,96 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["serve", "--role=api", "--host=0.0.0.0", "--port=8080"]
+    ports:
+      - "8080:8080"
+    environment:
+      NODE_ENV: production
+      CAKEBASE_ROLE: api
+      CAKEBASE_DATABASE_URL: postgres://cakebase:cakebase@postgres:5432/cakebase
+      REDIS_URL: redis://redis:6379
+      CLAMD_HOST: clamd
+      CLAMD_PORT: "3310"
+      CAKEBASE_MASTER_KEY: ${CAKEBASE_MASTER_KEY:?CAKEBASE_MASTER_KEY must be set}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["serve", "--role=worker", "--host=0.0.0.0", "--port=8081"]
+    environment:
+      NODE_ENV: production
+      CAKEBASE_ROLE: worker
+      CAKEBASE_DATABASE_URL: postgres://cakebase:cakebase@postgres:5432/cakebase
+      REDIS_URL: redis://redis:6379
+      CLAMD_HOST: clamd
+      CLAMD_PORT: "3310"
+      CAKEBASE_MASTER_KEY: ${CAKEBASE_MASTER_KEY:?CAKEBASE_MASTER_KEY must be set}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  admin:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["serve", "--role=admin", "--host=0.0.0.0", "--port=8090"]
+    ports:
+      - "127.0.0.1:8090:8090"
+    environment:
+      NODE_ENV: production
+      CAKEBASE_ROLE: admin
+      CAKEBASE_DATABASE_URL: postgres://cakebase:cakebase@postgres:5432/cakebase
+      REDIS_URL: redis://redis:6379
+      CAKEBASE_MASTER_KEY: ${CAKEBASE_MASTER_KEY:?CAKEBASE_MASTER_KEY must be set}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: cakebase
+      POSTGRES_PASSWORD: cakebase
+      POSTGRES_DB: cakebase
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cakebase -d cakebase"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: valkey/valkey:8-alpine
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  clamd:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
