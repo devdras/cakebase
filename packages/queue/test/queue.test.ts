@@ -34,11 +34,7 @@ describe("SqliteQueueBackend & CakebaseQueue", () => {
 		});
 
 		const job = await queue.enqueue("emails", { msg: "hello" }, { branch: "main" });
-		const duplicate = await queue.enqueue(
-			"emails",
-			{ msg: "first" },
-			{ idempotencyKey: "idem-1" },
-		);
+		const duplicate = await queue.enqueue("emails", { msg: "first" }, { idempotencyKey: "idem-1" });
 		const duplicate2 = await queue.enqueue(
 			"emails",
 			{ msg: "second" },

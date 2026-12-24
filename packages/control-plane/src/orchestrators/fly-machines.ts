@@ -56,10 +56,7 @@ export class FlyMachinesAdapter {
 	constructor(options: FlyMachinesAdapterOptions) {
 		this.#apiToken = options.apiToken;
 		this.#appName = options.appName;
-		this.#baseUrl = (options.baseUrl ?? "https://api.machines.dev/v1").replace(
-			/\/+$/,
-			"",
-		);
+		this.#baseUrl = (options.baseUrl ?? "https://api.machines.dev/v1").replace(/\/+$/, "");
 		this.#fetch = options.fetchImpl ?? fetch;
 	}
 
@@ -71,63 +68,54 @@ export class FlyMachinesAdapter {
 	}
 
 	async createMachine(config: FlyMachineConfig): Promise<FlyMachine> {
-		const res = await this.#fetch(
-			`${this.#baseUrl}/apps/${this.#appName}/machines`,
-			{
-				method: "POST",
-				headers: this.#headers(),
-				body: JSON.stringify({
-					name: config.name,
-					region: config.region,
-					config: {
-						image: config.image,
-						env: config.env ?? {},
-						metadata: config.metadata ?? {},
-						guest: {
-							cpu_kind: "shared",
-							cpus: config.cpus ?? 1,
-							memory_mb: config.memoryMb ?? 512,
-						},
-						services: config.internalPort
-							? [
-									{
-										protocol: "tcp",
-										internal_port: config.internalPort,
-										ports: [
-											{ port: 80, handlers: ["http"] },
-											{ port: 443, handlers: ["tls", "http"] },
-										],
-									},
-								]
-							: undefined,
+		const res = await this.#fetch(`${this.#baseUrl}/apps/${this.#appName}/machines`, {
+			method: "POST",
+			headers: this.#headers(),
+			body: JSON.stringify({
+				name: config.name,
+				region: config.region,
+				config: {
+					image: config.image,
+					env: config.env ?? {},
+					metadata: config.metadata ?? {},
+					guest: {
+						cpu_kind: "shared",
+						cpus: config.cpus ?? 1,
+						memory_mb: config.memoryMb ?? 512,
 					},
-				}),
-			},
-		);
+					services: config.internalPort
+						? [
+								{
+									protocol: "tcp",
+									internal_port: config.internalPort,
+									ports: [
+										{ port: 80, handlers: ["http"] },
+										{ port: 443, handlers: ["tls", "http"] },
+									],
+								},
+							]
+						: undefined,
+				},
+			}),
+		});
 		if (!res.ok) {
 			throw new Error(`Fly createMachine failed (${res.status}): ${await res.text()}`);
 		}
 		return (await res.json()) as FlyMachine;
 	}
 
-	async updateMachine(
-		machineId: string,
-		config: Partial<FlyMachineConfig>,
-	): Promise<FlyMachine> {
-		const res = await this.#fetch(
-			`${this.#baseUrl}/apps/${this.#appName}/machines/${machineId}`,
-			{
-				method: "POST",
-				headers: this.#headers(),
-				body: JSON.stringify({
-					config: {
-						...(config.image ? { image: config.image } : {}),
-						...(config.env ? { env: config.env } : {}),
-						...(config.metadata ? { metadata: config.metadata } : {}),
-					},
-				}),
-			},
-		);
+	async updateMachine(machineId: string, config: Partial<FlyMachineConfig>): Promise<FlyMachine> {
+		const res = await this.#fetch(`${this.#baseUrl}/apps/${this.#appName}/machines/${machineId}`, {
+			method: "POST",
+			headers: this.#headers(),
+			body: JSON.stringify({
+				config: {
+					...(config.image ? { image: config.image } : {}),
+					...(config.env ? { env: config.env } : {}),
+					...(config.metadata ? { metadata: config.metadata } : {}),
+				},
+			}),
+		});
 		if (!res.ok) {
 			throw new Error(`Fly updateMachine failed (${res.status}): ${await res.text()}`);
 		}
@@ -185,9 +173,7 @@ export class FlyMachinesAdapter {
 		}
 	}
 
-	async blueGreenDeploy(
-		input: FlyBlueGreenDeployInput,
-	): Promise<FlyBlueGreenDeployResult> {
+	async blueGreenDeploy(input: FlyBlueGreenDeployInput): Promise<FlyBlueGreenDeployResult> {
 		const green = await this.createMachine({
 			name: `${input.env}-green-${crypto.randomUUID().slice(0, 6)}`,
 			region: input.region,
@@ -213,7 +199,7 @@ export class FlyMachinesAdapter {
 			};
 		}
 
-		let healthy = false;
+		let healthy: boolean;
 		try {
 			healthy = await input.checkReadyz(green);
 		} catch {

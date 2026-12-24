@@ -28,11 +28,7 @@ import {
 	ensureObservabilitySchema,
 } from "@cakebase/observability";
 import { ProductService } from "@cakebase/product";
-import {
-	CakebaseQueue,
-	SqliteQueueBackend,
-	WorkflowEngine,
-} from "@cakebase/queue";
+import { CakebaseQueue, SqliteQueueBackend, WorkflowEngine } from "@cakebase/queue";
 import {
 	RpcRegistry,
 	type RpcDefinition,
@@ -40,17 +36,8 @@ import {
 	loadFunctionsFromDir,
 } from "@cakebase/rpc";
 import { type SecretMetadata, SecretsVault } from "@cakebase/secrets";
-import {
-	CakebaseServer,
-	type Middleware,
-	type Router,
-	type ServerAddress,
-} from "@cakebase/server";
-import {
-	type ClamAvScanOptions,
-	LocalFsStorageAdapter,
-	StorageService,
-} from "@cakebase/storage";
+import { CakebaseServer, type Middleware, type Router, type ServerAddress } from "@cakebase/server";
+import { type ClamAvScanOptions, LocalFsStorageAdapter, StorageService } from "@cakebase/storage";
 import { type CakebaseConfig, loadConfigFromDisk } from "./config.ts";
 
 export interface CakebaseExportBundle {

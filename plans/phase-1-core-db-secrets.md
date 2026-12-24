@@ -1,9 +1,11 @@
 # Phase 1: Core Engine, Dual-Mode Library, DB, Branching & Secrets Vault
 
 ## Goal
+
 Bootable, single-binary Cakebase (`bun build --compile`) supporting both `cakebase serve` and `createCakebase()`, with 3-file local SQLite + Postgres/MySQL via `Bun.SQL`, 2-track migrations, CoW database branching, and an envelope-encrypted secrets vault.
 
 ## Parallel Workstreams
+
 1. **Workspace, `createCakebase()`, CLI & Server Skeleton (`packages/core`, `packages/server`):**
    - Bun monorepo (`package.json` workspaces, `turbo.json`, `tsconfig.json`, `oxlint`).
    - Dual-mode `createCakebase()` library API + CLI (`cakebase serve --role=all|api|worker|admin`, `migrate`, `branch`, `export`).
@@ -19,5 +21,6 @@ Bootable, single-binary Cakebase (`bun build --compile`) supporting both `cakeba
    - Key rotation CLI (`cakebase secrets rotate`) and audit logging on every read/write.
 
 ## Exit Criteria
+
 - `bun test` passes across SQLite and Postgres.
 - `bun build --compile` produces a standalone `cakebase` executable that boots, runs migrations, creates/deletes a CoW SQLite branch, and encrypts/rotates a secret via CLI.

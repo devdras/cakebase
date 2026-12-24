@@ -1,15 +1,18 @@
 # Cakebase — Master Architecture Specification
 
 ## 1. Overview
+
 **Cakebase** is a Bun-native, single-binary, PocketOne-style Backend-as-a-Service (BaaS) and composable backend library (`createCakebase()`). It boots locally with zero external dependencies, scales horizontally across Postgres/MySQL/Redis/S3, and compiles into a standalone executable via `bun build --compile` with an embedded Admin UI.
 
 ### Core Principles
+
 - **Dual-Mode (Appliance + Library):** Run `cakebase dev` / `cakebase serve` as a standalone appliance, OR import `createCakebase()` from `@cakebase/core` to statically bundle your RPCs, workflows, and schemas into one custom executable.
 - **Explicit Control Flow:** No database triggers or hidden hooks. All custom logic, background jobs, cron tasks, and Prod MCP tools use one primitive: typed Bun RPCs (`defineRpc`) and Inngest-style durable workflows (`defineWorkflow`).
 - **AI-First by Design:** Built-in Dual-Mode MCP (Dev + Prod), AI Gateway with token metering/budget caps, and multi-worktree local daemon routing so parallel Claude/Gemini agents never collide.
 - **Proxy-First & Direct Access:** Configurable via `ACCESS_MODE=proxy_only|direct` to sit privately behind Next.js/TanStack Start/SvelteKit/Nuxt or serve browser/mobile clients directly.
 
 ## 2. Monorepo Layout (Bun Workspaces + Turborepo)
+
 - `packages/core` — `createCakebase()` library entrypoint, config loader, CLI (`cakebase dev`, `serve --role=all|api|worker|admin`, `migrate`, `branch`, `link`, `pull`, `promote`, `export`, `import`), graceful `SIGTERM` shutdown, `tenantId`/`branch` context.
 - `packages/db` — Unified `Bun.SQL` adapter (SQLite, Postgres, MySQL) + 3-file local `bun:sqlite` (`app.db`, `queue.db`, `logs.db`), 2-track migration engine (versioned system migrations + declarative JSON/TOML user collection diffs), distributed migration locks, `VACUUM INTO` backups, CoW branching (`COPYFILE_FICLONE` / `VACUUM INTO` / Postgres template / Neon API), LRU branch pool eviction. Optional MSSQL/Oracle external connectors.
 - `packages/secrets` — Envelope-encrypted secrets vault (master KEK -> per-project DEK via AES-256-GCM), strict `build_public` vs `runtime_secret` separation, key rotation, audit logging.
@@ -26,6 +29,7 @@
 - `packages/control-plane` — (Phase 4) Managed Cloud orchestrator dogfooded on Cakebase (physically isolated from customer data plane), driving Fly Machines (`sit`/`uat`/`preprod`/`prod`), Fly Sprites (ephemeral PR previews + idle hibernation), Kubernetes/BYOC, and single-use microVM frontend builds.
 
 ## 3. Packaging & Docker Strategy
+
 - **Single-File Binary:** `bun build --compile` (~95–110 MB, zero external runtime dependencies).
 - **Docker Images:**
   - `cakebase:latest` (`gcr.io/distroless/cc-debian12` or `oven/bun:alpine`, ~115–130 MB) — full single-container BaaS + Admin UI + Bun RPCs.

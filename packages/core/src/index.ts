@@ -1,8 +1,4 @@
-export {
-	loadConfigFromDisk,
-	resolveOrCreateMasterKey,
-	type CakebaseConfig,
-} from "./config.ts";
+export { loadConfigFromDisk, resolveOrCreateMasterKey, type CakebaseConfig } from "./config.ts";
 export {
 	createCakebase,
 	type CakebaseExportBundle,

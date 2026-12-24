@@ -81,7 +81,11 @@ export interface CronSchedule {
 	tenantId?: string;
 	allowBranchCron?: boolean;
 	leaseTtlMs?: number;
-	handler?: (ctx: { schedule: CronSchedule; branch: string; triggeredAt: Date }) => Promise<void> | void;
+	handler?: (ctx: {
+		schedule: CronSchedule;
+		branch: string;
+		triggeredAt: Date;
+	}) => Promise<void> | void;
 }
 
 export type WorkflowRunStatus = "running" | "sleeping" | "waiting" | "completed" | "failed";
@@ -116,8 +120,7 @@ export interface WorkflowStep<TOutput = unknown> {
 }
 
 export type EventMatcher =
-	| Record<string, unknown>
-	| ((payload: Record<string, unknown>) => boolean);
+	Record<string, unknown> | ((payload: Record<string, unknown>) => boolean);
 
 export interface WaitForEventOptions {
 	event: string;

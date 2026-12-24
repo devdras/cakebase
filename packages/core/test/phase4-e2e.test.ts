@@ -168,8 +168,27 @@ describe("Phase 4 E2E integration", () => {
 		const dataDir = makeTmpDir("cb-bin-e2e-");
 		const port = 18900 + Math.floor(Math.random() * 500);
 		const proc = Bun.spawn(
-			[binPath, "serve", "--role", "all", "--host", "127.0.0.1", "--port", String(port), "--data-dir", dataDir],
-			{ cwd: tmpdir(), stdout: "pipe", stderr: "pipe" },
+			[
+				binPath,
+				"serve",
+				"--role",
+				"all",
+				"--host",
+				"127.0.0.1",
+				"--port",
+				String(port),
+				"--data-dir",
+				dataDir,
+			],
+			{
+				cwd: tmpdir(),
+				env: {
+					...process.env,
+					CAKEBASE_MASTER_KEY: "compiled-binary-e2e-master-key-0123456789abcdef",
+				},
+				stdout: "pipe",
+				stderr: "pipe",
+			},
 		);
 
 		try {
@@ -197,10 +216,9 @@ describe("Phase 4 E2E integration", () => {
 
 			// 2. Subscribe to live SSE log stream
 			const sseAbort = new AbortController();
-			const sseRes = await fetch(
-				`http://127.0.0.1:${port}/_admin/api/logs/stream?branch=main`,
-				{ signal: sseAbort.signal },
-			);
+			const sseRes = await fetch(`http://127.0.0.1:${port}/_admin/api/logs/stream?branch=main`, {
+				signal: sseAbort.signal,
+			});
 			expect(sseRes.status).toBe(200);
 			const reader = sseRes.body!.getReader();
 			const decoder = new TextDecoder();

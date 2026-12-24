@@ -44,10 +44,7 @@ describe("detectFramework", () => {
 
 	test("detects Next.js standalone with output: standalone", () => {
 		const dir = makeTempProject();
-		writeFileSync(
-			join(dir, "next.config.mjs"),
-			'export default { output: "standalone" };\n',
-		);
+		writeFileSync(join(dir, "next.config.mjs"), 'export default { output: "standalone" };\n');
 		writeFileSync(
 			join(dir, "package.json"),
 			JSON.stringify({
@@ -105,8 +102,6 @@ describe("detectFramework", () => {
 
 	test("throws when no supported framework is detected", () => {
 		const dir = makeTempProject();
-		expect(() => detectFramework(dir)).toThrow(
-			/Could not detect a supported framework/,
-		);
+		expect(() => detectFramework(dir)).toThrow(/Could not detect a supported framework/);
 	});
 });

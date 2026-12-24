@@ -106,11 +106,7 @@ export class FlagInvalidationBus {
 		}
 	}
 
-	createSseResponse(opts?: {
-		tenantId?: string;
-		branch?: string;
-		signal?: AbortSignal;
-	}): Response {
+	createSseResponse(opts?: { tenantId?: string; branch?: string; signal?: AbortSignal }): Response {
 		const encoder = new TextEncoder();
 		let unsubscribe: (() => void) | null = null;
 		let closed = false;
@@ -569,10 +565,10 @@ export async function deleteFlag(
 		"DELETE FROM _cakebase_flags WHERE tenant_id = ? AND flag_key = ?",
 		[tenantId, key],
 	);
-	await conn.execute(
-		"DELETE FROM _cakebase_flag_overrides WHERE tenant_id = ? AND flag_key = ?",
-		[tenantId, key],
-	);
+	await conn.execute("DELETE FROM _cakebase_flag_overrides WHERE tenant_id = ? AND flag_key = ?", [
+		tenantId,
+		key,
+	]);
 	if (res.rowCount > 0) {
 		bus?.emit({
 			type: "flag_change",
@@ -746,9 +742,7 @@ export async function evaluateAllFlags(
 		overridesByKey.set(row.flag_key, rowToOverride(row));
 	}
 
-	const allKeys = Array.from(
-		new Set([...flagsByKey.keys(), ...overridesByKey.keys()]),
-	).sort();
+	const allKeys = Array.from(new Set([...flagsByKey.keys(), ...overridesByKey.keys()])).sort();
 
 	const flags: OfrepEvaluation[] = [];
 	for (const key of allKeys) {
@@ -964,10 +958,7 @@ export async function resolveCohortBranch(
 				if (flag.segments.some((s) => evaluateSegment(s, flag.key, effectiveContext))) {
 					return flag.targetBranch;
 				}
-			} else if (
-				effectiveContext.cohort === flag.targetBranch ||
-				flag.defaultValue === true
-			) {
+			} else if (effectiveContext.cohort === flag.targetBranch || flag.defaultValue === true) {
 				return flag.targetBranch;
 			}
 		}

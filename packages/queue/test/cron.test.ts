@@ -3,12 +3,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-	CakebaseQueue,
-	CronScheduler,
-	SqliteQueueBackend,
-	matchesCron,
-} from "../src/index.ts";
+import { CakebaseQueue, CronScheduler, SqliteQueueBackend, matchesCron } from "../src/index.ts";
 
 const tempDirs: string[] = [];
 
@@ -118,11 +113,7 @@ describe("CronScheduler", () => {
 		// On main, both execute
 		const mainTriggered = await scheduler.tick(now, "main");
 		expect(mainTriggered).toEqual(["billing-sweep", "branch-safe-check"]);
-		expect(calls).toEqual([
-			"allowed:feat/checkout-v2",
-			"default:main",
-			"allowed:main",
-		]);
+		expect(calls).toEqual(["allowed:feat/checkout-v2", "default:main", "allowed:main"]);
 
 		db.close();
 	});

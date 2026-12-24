@@ -75,10 +75,7 @@ export function extractPromptVariables(template: string): string[] {
 	return [...vars];
 }
 
-export function renderPrompt(
-	template: string,
-	vars: Record<string, unknown> = {},
-): string {
+export function renderPrompt(template: string, vars: Record<string, unknown> = {}): string {
 	return template.replace(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g, (full, key: string) => {
 		if (Object.prototype.hasOwnProperty.call(vars, key) && vars[key] !== undefined) {
 			const value = vars[key];
@@ -185,10 +182,7 @@ export class PromptStore {
 		return null;
 	}
 
-	async listPrompts(
-		conn: SqlExecutor,
-		opts: ListPromptsOptions = {},
-	): Promise<PromptRecord[]> {
+	async listPrompts(conn: SqlExecutor, opts: ListPromptsOptions = {}): Promise<PromptRecord[]> {
 		await this.init(conn);
 		const clauses: string[] = [];
 		const params: unknown[] = [];

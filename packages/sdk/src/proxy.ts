@@ -69,10 +69,7 @@ function copySafeHeaders(source: Headers, isResponse = false): Headers {
 	return out;
 }
 
-function isAllowedUpstreamPath(
-	upstreamPath: string,
-	allowedPathPrefixes?: string[],
-): boolean {
+function isAllowedUpstreamPath(upstreamPath: string, allowedPathPrefixes?: string[]): boolean {
 	if (!allowedPathPrefixes || allowedPathPrefixes.length === 0) {
 		return true;
 	}
@@ -93,13 +90,10 @@ export async function forwardToCakebase(
 		: incomingUrl.pathname;
 
 	if (!isAllowedUpstreamPath(upstreamPath, opts.allowedPathPrefixes)) {
-		return new Response(
-			JSON.stringify({ error: "Proxied path is not allowed" }),
-			{
-				status: 403,
-				headers: { "content-type": "application/json; charset=utf-8" },
-			},
-		);
+		return new Response(JSON.stringify({ error: "Proxied path is not allowed" }), {
+			status: 403,
+			headers: { "content-type": "application/json; charset=utf-8" },
+		});
 	}
 
 	const targetBase = opts.targetUrl.replace(/\/+$/, "");
@@ -130,10 +124,7 @@ export async function forwardToCakebase(
 	if (opts.resolveToken) {
 		const token = await opts.resolveToken(req);
 		if (token) {
-			headers.set(
-				"authorization",
-				token.startsWith("Bearer ") ? token : `Bearer ${token}`,
-			);
+			headers.set("authorization", token.startsWith("Bearer ") ? token : `Bearer ${token}`);
 		}
 	}
 

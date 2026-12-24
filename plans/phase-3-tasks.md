@@ -1,6 +1,7 @@
 # Phase 3 Tasks — Exact File Ownership & Shared Contracts
 
 ## Workstream 3A: Observability, Alerts & Optional Parquet (`packages/observability/**`, `packages/server/src/routes/observability.ts`, `addons/analytics-rs/**`)
+
 - **Owner:** Worker 3A
 - **Files:**
   - `packages/observability/src/pii.ts`
@@ -16,6 +17,7 @@
   - `addons/analytics-rs/src/lib.rs`
 
 ## Workstream 3B: Product Layer — OpenFeature OFREP, i18n & Tours (`packages/product/**`, `packages/server/src/routes/product.ts`)
+
 - **Owner:** Worker 3B
 - **Files:**
   - `packages/product/src/targeting.ts`
@@ -28,6 +30,7 @@
   - `packages/server/src/routes/product.ts`
 
 ## Workstream 3C: AI Gateway & Dual-Mode MCP (`packages/ai/**`, `packages/server/src/routes/ai.ts`)
+
 - **Owner:** Worker 3C
 - **Files:**
   - `packages/ai/src/mcp-config.ts`
@@ -41,6 +44,7 @@
   - `packages/server/src/routes/ai.ts`
 
 ## Shared Public Contracts
+
 - Do NOT edit `packages/server/src/server.ts`, `packages/server/src/index.ts`, or `packages/core/*` — the Orchestrator wires all 3 route registrars, connects `onFlagRollback` -> `productService.rollbackFlag`, passes `resolveCohortBranch` to `CakebaseServer`, and adds `cakebase mcp stdio` to `cli.ts`.
 - `ObservabilityService` / `ObservabilityStore`: `ingestOtlpLogs`, `ingestOtlpTraces`, `ingestBeacon`, `queryLogs`, `queryTraces`, `queryTimeSeries`, `saveDashboard`, `listDashboards`, `deleteDashboard`.
 - `AlertEngine`: `createRule`, `listRules`, `deleteRule`, `evaluateLogEntry`, `evaluateScheduledRules`, `listEvents` (supports action types: `webhook`, `slack`, `rpc`, `rollback_flag`).

@@ -1,8 +1,4 @@
-import type {
-	CollectionListOptions,
-	FetchLike,
-	FlagEvaluationContext,
-} from "./server.ts";
+import type { CollectionListOptions, FetchLike, FlagEvaluationContext } from "./server.ts";
 import { CakebaseClientError } from "./server.ts";
 
 export type BeaconImpl = (url: string, data?: BodyInit | null) => boolean;
@@ -468,7 +464,9 @@ export interface CakebaseBrowserClient {
 		locale: string,
 		namespace: string,
 	): QueryOptionsLike<TData>;
-	createStream(opts: Omit<JitteredStreamOptions, "EventSourceImpl" | "WebSocketImpl">): JitteredStreamController;
+	createStream(
+		opts: Omit<JitteredStreamOptions, "EventSourceImpl" | "WebSocketImpl">,
+	): JitteredStreamController;
 	sendTelemetry(eventOrBatch: Record<string, unknown> | Array<Record<string, unknown>>): boolean;
 	tours: TourOverlayController;
 }
@@ -551,10 +549,7 @@ export function createBrowserClient(opts: CakebaseBrowserClientOptions): Cakebas
 					),
 			};
 		},
-		recordQueryOptions<TData = unknown>(
-			collection: string,
-			id: string,
-		): QueryOptionsLike<TData> {
+		recordQueryOptions<TData = unknown>(collection: string, id: string): QueryOptionsLike<TData> {
 			return {
 				queryKey: ["cakebase", "record", collection, id],
 				queryFn: () =>
@@ -613,9 +608,7 @@ export function createBrowserClient(opts: CakebaseBrowserClientOptions): Cakebas
 				WebSocketImpl: opts.WebSocketImpl,
 			});
 		},
-		sendTelemetry(
-			eventOrBatch: Record<string, unknown> | Array<Record<string, unknown>>,
-		): boolean {
+		sendTelemetry(eventOrBatch: Record<string, unknown> | Array<Record<string, unknown>>): boolean {
 			const url = `${baseUrl}/v1/telemetry/beacon`;
 			const payload = JSON.stringify(eventOrBatch);
 			const beaconFn =

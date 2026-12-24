@@ -1,6 +1,7 @@
 # Phase 4 Tasks — Exact File Ownership & Shared Contracts
 
 ## Workstream 4A: Embedded Admin UI (`apps/admin-ui/**`, `scripts/embed-admin-ui.ts`, `packages/server/src/admin-assets.ts`)
+
 - **Owner:** Worker 4A
 - **Files:**
   - `apps/admin-ui/index.html` (MUST contain `<title>Cakebase Admin</title>`)
@@ -10,6 +11,7 @@
   - `packages/server/src/admin-assets.ts` (generated output preserving `AdminAssetEntry`, `ADMIN_ASSETS`, `serveAdminAsset`)
 
 ## Workstream 4B: Isomorphic `@cakebase/sdk`, Worktree Daemon & Cloud CLI (`packages/sdk/**`, `packages/core/src/daemon.ts`, `packages/core/src/cli-cloud.ts`)
+
 - **Owner:** Worker 4B
 - **Files:**
   - `packages/sdk/src/server.ts` (`@cakebase/sdk/server`)
@@ -22,6 +24,7 @@
   - `packages/core/test/daemon-cloud.test.ts`
 
 ## Workstream 4C: Managed Cloud Control Plane & Helm Chart (`packages/control-plane/**`, `deploy/helm/cakebase/**`)
+
 - **Owner:** Worker 4C
 - **Files:**
   - `packages/control-plane/src/framework-detector.ts` (Nitro, Next.js standalone, SvelteKit, Vite SPA)
@@ -41,4 +44,5 @@
   - `deploy/helm/cakebase/templates/ingress.yaml`
 
 ## Integration Contract
+
 - Do NOT edit `packages/server/src/server.ts`, `packages/server/src/index.ts`, `packages/core/src/cli.ts`, or `packages/core/src/create-cakebase.ts` — Orchestrator wires `/_daemon/{register,unregister,status}` and CLI commands `dev`, `link`, `pull`, `promote` after all 3 workers complete.

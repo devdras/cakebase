@@ -154,15 +154,7 @@ export async function setI18nBundle(
 			`INSERT INTO _cakebase_i18n_bundles
 			 (tenant_id, branch, locale, namespace, entries_json, version, updated_at)
 			 VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			[
-				input.tenantId,
-				input.branch,
-				input.locale,
-				input.namespace,
-				entriesJson,
-				version,
-				now,
-			],
+			[input.tenantId, input.branch, input.locale, input.namespace, entriesJson, version, now],
 		);
 	}
 
@@ -285,15 +277,7 @@ export async function recordMissingI18nKey(
 			`UPDATE _cakebase_i18n_missing
 			 SET seen_count = ?, last_seen_at = ?
 			 WHERE tenant_id = ? AND branch = ? AND locale = ? AND namespace = ? AND missing_key = ?`,
-			[
-				seenCount,
-				now,
-				input.tenantId,
-				input.branch,
-				input.locale,
-				input.namespace,
-				input.key,
-			],
+			[seenCount, now, input.tenantId, input.branch, input.locale, input.namespace, input.key],
 		);
 	} else {
 		await conn.execute(

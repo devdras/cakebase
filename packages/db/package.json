@@ -1,12 +1,12 @@
 {
-  "name": "@cakebase/db",
-  "version": "0.1.0",
-  "type": "module",
-  "exports": {
-    ".": "./src/index.ts"
-  },
-  "scripts": {
-    "typecheck": "tsc -p tsconfig.json",
-    "test": "bun test"
-  }
+	"name": "@cakebase/db",
+	"version": "0.1.0",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "bun check -p tsconfig.json",
+		"test": "bun test"
+	}
 }

@@ -1,0 +1,19 @@
+{
+	"files": [],
+	"references": [
+		{ "path": "packages/db" },
+		{ "path": "packages/secrets" },
+		{ "path": "packages/rpc" },
+		{ "path": "packages/queue" },
+		{ "path": "packages/storage" },
+		{ "path": "packages/auth" },
+		{ "path": "packages/product" },
+		{ "path": "packages/observability" },
+		{ "path": "packages/ai" },
+		{ "path": "packages/sdk" },
+		{ "path": "packages/server" },
+		{ "path": "packages/core" },
+		{ "path": "packages/control-plane" },
+		{ "path": "apps/admin-ui" }
+	]
+}

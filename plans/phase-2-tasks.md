@@ -1,6 +1,7 @@
 # Phase 2 Tasks — Exact File Ownership & Shared Contracts
 
 ## Workstream 2A: Auth, RLS, Branch Sink Emailer & Security Middleware (`packages/auth/**`, `packages/server/src/middleware/security.ts`, `packages/server/src/routes/auth.ts`)
+
 - **Owner:** Worker 2A
 - **Files:**
   - `packages/auth/src/password.ts`
@@ -17,6 +18,7 @@
   - `packages/server/src/routes/auth.ts`
 
 ## Workstream 2B: Storage, `Bun.Image` Pipeline & ClamAV Quarantine (`packages/storage/**`, `packages/server/src/routes/storage.ts`)
+
 - **Owner:** Worker 2B
 - **Files:**
   - `packages/storage/src/types.ts`
@@ -30,6 +32,7 @@
   - `packages/server/src/routes/storage.ts`
 
 ## Workstream 2C: Durable Queues, Cron, Workflows & `@cakebase/rpc` (`packages/queue/**`, `packages/rpc/**`, `packages/server/src/routes/rpc-queue.ts`)
+
 - **Owner:** Worker 2C
 - **Files:**
   - `packages/queue/src/types.ts`
@@ -49,6 +52,7 @@
   - `packages/server/src/routes/rpc-queue.ts`
 
 ## Shared Public Contracts
+
 - Do NOT edit `packages/server/src/server.ts`, `packages/server/src/index.ts`, or `packages/core/src/*` — the Orchestrator wires the 3 route registrars (`registerAuthRoutes`, `registerStorageRoutes`, `registerRpcQueueRoutes`) and `createSecurityMiddleware` after all 3 workers complete.
 - Every route registrar exports `register<Name>Routes(router: Router, deps: ...)`.
 - `AuthService`: `init()`, `register()`, `login()`, `refresh()`, `logout()`, `verifyAccessToken(token, expectedBranch)`, `createOrg()`, `addOrgMember()`, `listOrgs()`, `createApiKey()`, `verifyApiKey()`, `setupTotp()`, `verifyTotp()`, `createWebAuthnChallenge()`, `verifyWebAuthnRegistration()`, `verifyWebAuthnAssertion()`, `createOAuthAuthUrl()`, `handleOAuthCallback()`, `sendEmail()`.

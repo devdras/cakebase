@@ -66,7 +66,9 @@ export interface AlertEngineOptions {
 		payload: Record<string, unknown>,
 		ctx: { branch: string; tenantId: string },
 	) => Promise<void> | void;
-	getBranchConnection?: (branch: string) => Promise<SqlExecutor | undefined> | SqlExecutor | undefined;
+	getBranchConnection?: (
+		branch: string,
+	) => Promise<SqlExecutor | undefined> | SqlExecutor | undefined;
 	webhookFetch?: (url: string, init: RequestInit) => Promise<Response>;
 }
 
@@ -236,7 +238,12 @@ export class AlertEngine {
 
 	listRules(
 		db: Database,
-		filter: { branch?: string; tenantId?: string; kind?: AlertRuleKind; enabledOnly?: boolean } = {},
+		filter: {
+			branch?: string;
+			tenantId?: string;
+			kind?: AlertRuleKind;
+			enabledOnly?: boolean;
+		} = {},
 	): AlertRule[] {
 		ensureAlertsSchema(db);
 		const where: string[] = [];
@@ -259,7 +266,10 @@ export class AlertEngine {
 		let sql = "SELECT * FROM _cakebase_alert_rules";
 		if (where.length > 0) sql += ` WHERE ${where.join(" AND ")}`;
 		sql += " ORDER BY updated_at DESC";
-		return db.query<AlertRuleRow, Array<string | number>>(sql).all(...params).map(mapRuleRow);
+		return db
+			.query<AlertRuleRow, Array<string | number>>(sql)
+			.all(...params)
+			.map(mapRuleRow);
 	}
 
 	deleteRule(
@@ -307,7 +317,10 @@ export class AlertEngine {
 		if (where.length > 0) sql += ` WHERE ${where.join(" AND ")}`;
 		sql += " ORDER BY created_at_ms DESC LIMIT ?";
 		params.push(Math.min(500, Math.max(1, Math.floor(filter.limit ?? 100))));
-		return db.query<AlertEventRow, Array<string | number>>(sql).all(...params).map(mapEventRow);
+		return db
+			.query<AlertEventRow, Array<string | number>>(sql)
+			.all(...params)
+			.map(mapEventRow);
 	}
 
 	private isInCooldown(
@@ -360,7 +373,11 @@ export class AlertEngine {
 				const url = action.type === "webhook" ? action.url : action.webhookUrl;
 				const bodyPayload: Record<string, unknown> =
 					action.type === "slack"
-						? { text: `[Cakebase Alert] ${rule.name}: ${summary}`, channel: action.channel, details }
+						? {
+								text: `[Cakebase Alert] ${rule.name}: ${summary}`,
+								channel: action.channel,
+								details,
+							}
 						: { alert: rule.name, ruleId: rule.id, branch, tenantId, summary, details };
 
 				if (branch !== "main") {
@@ -539,7 +556,8 @@ export class AlertEngine {
 			const rateThreshold = rule.condition.errorRateMin;
 
 			const countExceeded = typeof countThreshold === "number" && matchedCount >= countThreshold;
-			const rateExceeded = typeof rateThreshold === "number" && totalCount > 0 && errorRate >= rateThreshold;
+			const rateExceeded =
+				typeof rateThreshold === "number" && totalCount > 0 && errorRate >= rateThreshold;
 
 			if (!countExceeded && !rateExceeded) continue;
 

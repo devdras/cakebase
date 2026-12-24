@@ -8,10 +8,9 @@ import type {
 
 const DEFAULT_RPC_TIMEOUT_MS = 30_000;
 
-export function defineRpc<
-	TInput extends z.ZodTypeAny,
-	TOutput extends z.ZodTypeAny = z.ZodTypeAny,
->(opts: DefineRpcOptions<TInput, TOutput>): RpcDefinition<TInput, TOutput> {
+export function defineRpc<TInput extends z.ZodTypeAny, TOutput extends z.ZodTypeAny = z.ZodTypeAny>(
+	opts: DefineRpcOptions<TInput, TOutput>,
+): RpcDefinition<TInput, TOutput> {
 	if (!opts.name || !opts.name.trim()) {
 		throw new Error("defineRpc requires a non-empty 'name'");
 	}

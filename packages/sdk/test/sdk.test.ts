@@ -33,9 +33,14 @@ function createMockFetch(
 ): { fetchImpl: FetchLike; calls: CapturedCall[] } {
 	const calls: CapturedCall[] = [];
 	const fetchImpl: FetchLike = async (input, init) => {
-		const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-		const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
-		const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+		const url =
+			typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+		const method = (
+			init?.method ?? (input instanceof Request ? input.method : "GET")
+		).toUpperCase();
+		const headers = new Headers(
+			init?.headers ?? (input instanceof Request ? input.headers : undefined),
+		);
 		let bodyText: string | undefined;
 		if (init?.body !== undefined && init.body !== null) {
 			if (typeof init.body === "string") {
@@ -123,7 +128,11 @@ describe("@cakebase/sdk/server", () => {
 		await client.auth.login({ email: "a@b.com", password: "pw" });
 		await client.auth.register({ email: "a@b.com", password: "pw" });
 		await client.secrets.list({ scope: "build_public" });
-		await client.secrets.set({ key: "API_URL", value: "https://example.com", scope: "build_public" });
+		await client.secrets.set({
+			key: "API_URL",
+			value: "https://example.com",
+			scope: "build_public",
+		});
 		await client.secrets.delete("API_URL");
 		await client.secrets.rotate({ newKeyVersion: 2 });
 

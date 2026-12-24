@@ -1,14 +1,7 @@
 import { createHash } from "node:crypto";
 
 export type TargetingOperator =
-	| "eq"
-	| "neq"
-	| "in"
-	| "not_in"
-	| "contains"
-	| "starts_with"
-	| "gt"
-	| "lt";
+	"eq" | "neq" | "in" | "not_in" | "contains" | "starts_with" | "gt" | "lt";
 
 export interface TargetingRule {
 	attribute: string;
@@ -82,13 +75,9 @@ export function matchesRule(rule: TargetingRule, context: Record<string, unknown
 				? actual.startsWith(expected)
 				: false;
 		case "gt":
-			return typeof actual === "number" && typeof expected === "number"
-				? actual > expected
-				: false;
+			return typeof actual === "number" && typeof expected === "number" ? actual > expected : false;
 		case "lt":
-			return typeof actual === "number" && typeof expected === "number"
-				? actual < expected
-				: false;
+			return typeof actual === "number" && typeof expected === "number" ? actual < expected : false;
 		default:
 			return false;
 	}

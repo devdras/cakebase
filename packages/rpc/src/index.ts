@@ -1,14 +1,6 @@
 export { generateRpcClientTypes } from "./codegen.ts";
-export {
-	defineRpc,
-	defineWorkflow,
-	isRpcDefinition,
-	isWorkflowDefinition,
-} from "./define.ts";
-export {
-	loadFunctionsFromDir,
-	type LoadFunctionsResult,
-} from "./loader.ts";
+export { defineRpc, defineWorkflow, isRpcDefinition, isWorkflowDefinition } from "./define.ts";
+export { loadFunctionsFromDir, type LoadFunctionsResult } from "./loader.ts";
 export { RpcRegistry } from "./registry.ts";
 export {
 	RpcNotFoundError,

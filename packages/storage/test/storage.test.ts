@@ -36,7 +36,11 @@ function makeLargePng(width: number, height: number): Promise<Uint8Array> {
 	return new Bun.Image(PNG_1X1).resize(width, height).png().bytes();
 }
 
-function createMemoryS3Client(): { client: S3LikeClient; store: Map<string, Uint8Array>; lastPresignKey: { key: string | null } } {
+function createMemoryS3Client(): {
+	client: S3LikeClient;
+	store: Map<string, Uint8Array>;
+	lastPresignKey: { key: string | null };
+} {
 	const store = new Map<string, Uint8Array>();
 	const lastPresignKey: { key: string | null } = { key: null };
 
@@ -52,7 +56,8 @@ function createMemoryS3Client(): { client: S3LikeClient; store: Map<string, Uint
 					return new Uint8Array(val);
 				},
 				async write(data: Uint8Array | string) {
-					const buf = typeof data === "string" ? new TextEncoder().encode(data) : new Uint8Array(data);
+					const buf =
+						typeof data === "string" ? new TextEncoder().encode(data) : new Uint8Array(data);
 					store.set(key, buf);
 					return buf.byteLength;
 				},
@@ -88,7 +93,9 @@ describe("magic byte validation", () => {
 		mp4.set(new TextEncoder().encode("ftypisom"), 4);
 		expect(detectMimeType(mp4)).toBe("video/mp4");
 
-		const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><circle r="10"/></svg>');
+		const svg = new TextEncoder().encode(
+			'<svg xmlns="http://www.w3.org/2000/svg"><circle r="10"/></svg>',
+		);
 		expect(detectMimeType(svg)).toBe("image/svg+xml");
 	});
 
@@ -104,7 +111,9 @@ describe("magic byte validation", () => {
 		expect(() => validateAllowedMime(PNG_1X1, "image/png", ["image/jpeg"])).toThrow(
 			MimeValidationError,
 		);
-		expect(validateAllowedMime(PNG_1X1, "image/png", ["image/png", "image/webp"])).toBe("image/png");
+		expect(validateAllowedMime(PNG_1X1, "image/png", ["image/png", "image/webp"])).toBe(
+			"image/png",
+		);
 	});
 });
 
@@ -123,7 +132,9 @@ describe("storage adapters & CoW branching", () => {
 		expect(() => normalizeObjectPath("../secret.txt")).toThrow(StorageValidationError);
 		expect(() => normalizeObjectPath("avatars/../../etc/passwd")).toThrow(StorageValidationError);
 		expect(() => normalizeObjectPath("a\\b.png")).toThrow(StorageValidationError);
-		expect(() => buildBranchStorageKey("bad/branch", "uploads", "a.png")).toThrow(StorageValidationError);
+		expect(() => buildBranchStorageKey("bad/branch", "uploads", "a.png")).toThrow(
+			StorageValidationError,
+		);
 		expect(() => buildBranchStorageKey("main", "..", "a.png")).toThrow(StorageValidationError);
 	});
 
@@ -183,13 +194,24 @@ describe("image pipeline", () => {
 	test("signs and verifies HMAC render URLs including expiration", () => {
 		const secret = "super-secret-render-key";
 		const exp = Math.floor(Date.now() / 1000) + 60;
-		const sig = signRenderUrl({ bucket: "media", path: "a.png", width: 256, format: "webp", exp }, secret);
+		const sig = signRenderUrl(
+			{ bucket: "media", path: "a.png", width: 256, format: "webp", exp },
+			secret,
+		);
 
 		expect(
-			verifyRenderSignature({ bucket: "media", path: "a.png", width: 256, format: "webp", exp }, sig, secret),
+			verifyRenderSignature(
+				{ bucket: "media", path: "a.png", width: 256, format: "webp", exp },
+				sig,
+				secret,
+			),
 		).toBe(true);
 		expect(
-			verifyRenderSignature({ bucket: "media", path: "a.png", width: 512, format: "webp", exp }, sig, secret),
+			verifyRenderSignature(
+				{ bucket: "media", path: "a.png", width: 512, format: "webp", exp },
+				sig,
+				secret,
+			),
 		).toBe(false);
 		expect(
 			verifyRenderSignature(
@@ -208,9 +230,9 @@ describe("image pipeline", () => {
 
 	test("enforces widthAllowlist and maxPixels guard", async () => {
 		const png = await makeLargePng(200, 100);
-		await expect(
-			renderOptimizedImage(png, { width: 123, format: "webp" }),
-		).rejects.toThrow(StorageValidationError);
+		await expect(renderOptimizedImage(png, { width: 123, format: "webp" })).rejects.toThrow(
+			StorageValidationError,
+		);
 
 		await expect(
 			renderOptimizedImage(png, { width: 128, format: "webp", maxPixels: 10_000 }),
@@ -263,8 +285,13 @@ describe("ClamAV INSTREAM & full E2E StorageService", () => {
 		const cleanRes = await scanWithClamAv(PNG_1X1, { host: clamd.hostname, port: clamd.port });
 		expect(cleanRes).toEqual({ status: "clean" });
 
-		const eicarPayload = new TextEncoder().encode("X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*");
-		const infectedRes = await scanWithClamAv(eicarPayload, { host: clamd.hostname, port: clamd.port });
+		const eicarPayload = new TextEncoder().encode(
+			"X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*",
+		);
+		const infectedRes = await scanWithClamAv(eicarPayload, {
+			host: clamd.hostname,
+			port: clamd.port,
+		});
 		expect(infectedRes.status).toBe("infected");
 		expect(infectedRes.signature).toBe("Eicar-Test-Signature");
 	});

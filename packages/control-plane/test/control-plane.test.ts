@@ -4,10 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { listRecords } from "@cakebase/core";
 import { generateMasterKey } from "@cakebase/secrets";
-import {
-	InMemoryCdnOffloader,
-	LocalEphemeralMicroVmDriver,
-} from "../src/builder.ts";
+import { InMemoryCdnOffloader, LocalEphemeralMicroVmDriver } from "../src/builder.ts";
 import { createControlPlane, type ControlPlaneInstance } from "../src/control-plane.ts";
 
 const tempDirs: string[] = [];
@@ -50,9 +47,7 @@ describe("createControlPlane (dogfooded on createCakebase)", () => {
 		instances.push(cp);
 
 		expect(() => cp.assertIsolatedFromCustomer(cpDir)).toThrow(/physically isolated/);
-		expect(() => cp.assertIsolatedFromCustomer(nestedCustomerDir)).toThrow(
-			/physically isolated/,
-		);
+		expect(() => cp.assertIsolatedFromCustomer(nestedCustomerDir)).toThrow(/physically isolated/);
 		expect(() => cp.assertIsolatedFromCustomer(otherCustomerDir)).not.toThrow();
 	});
 

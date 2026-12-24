@@ -1,9 +1,11 @@
 # Phase 3: Observability, Alerts, Product Layer & AI-Native
 
 ## Goal
+
 Hot/cold OTel logging & analytics, automated alerting with OpenFeature flag rollbacks, i18n/Tours, AI Gateway, and Dual-Mode MCP.
 
 ## Parallel Workstreams
+
 1. **Observability, Alerts & Optional Parquet (`packages/observability`, optional `addons/analytics-rs`):**
    - OTLP ingestion (`/v1/otlp/logs`, `/v1/otlp/traces`) + browser `sendBeacon` + pre-storage PII scrubbing.
    - Hot tier (`logs.db` + SSE live tail via `Bun.serve` / `Bun.redis` PubSub) + optional cold Parquet/DataFusion `napi-rs` addon.
@@ -18,5 +20,6 @@ Hot/cold OTel logging & analytics, automated alerting with OpenFeature flag roll
    - Prod MCP (`/_mcp/v1`): opt-in collections/RPCs, OAuth/JWT + RLS, `read`/`write`/`destructive` risk tags, HITL approval via durable `step.waitForEvent`.
 
 ## Exit Criteria
+
 - Triggering a 5xx spike in a test fires an alert and flips an OpenFeature flag to `false`.
 - Dev MCP (`cakebase mcp stdio`) creates a branch, inspects schema, and deletes the branch cleanly.

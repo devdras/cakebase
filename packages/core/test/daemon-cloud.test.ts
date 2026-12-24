@@ -115,7 +115,7 @@ describe("daemon & worktree detection", () => {
 
 		let daemonReadyRole = "";
 		let clientReadyRole = "";
-		let statePath = "";
+		let statePath: string;
 
 		const daemonPromise = runWorktreeDevDaemon({
 			cwd: dataDir,

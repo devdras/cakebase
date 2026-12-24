@@ -83,10 +83,7 @@ export function registerRpcQueueRoutes(router: Router, deps: RpcQueueRouteDeps):
 					return jsonResponse({ error: err.message }, 404);
 				}
 				if (err instanceof RpcValidationError) {
-					return jsonResponse(
-						{ error: err.message, phase: err.phase, issues: err.issues },
-						400,
-					);
+					return jsonResponse({ error: err.message, phase: err.phase, issues: err.issues }, 400);
 				}
 				if (err instanceof RpcTimeoutError) {
 					return jsonResponse({ error: err.message }, 504);
@@ -221,7 +218,8 @@ export function registerRpcQueueRoutes(router: Router, deps: RpcQueueRouteDeps):
 				return jsonResponse({ error: "WorkflowEngine is not configured" }, 503);
 			}
 			const workflowName = ctx.url.searchParams.get("workflowName") ?? undefined;
-			const status = (ctx.url.searchParams.get("status") ?? undefined) as WorkflowRunStatus | undefined;
+			const status = (ctx.url.searchParams.get("status") ?? undefined) as
+				WorkflowRunStatus | undefined;
 			const branch = ctx.url.searchParams.get("branch") ?? undefined;
 			const tenantId = ctx.url.searchParams.get("tenantId") ?? undefined;
 			const rawLimit = ctx.url.searchParams.get("limit");

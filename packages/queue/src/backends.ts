@@ -1,12 +1,6 @@
 import type { Database } from "bun:sqlite";
 import type { SqlExecutor } from "@cakebase/db";
-import type {
-	EnqueueOptions,
-	JobStatus,
-	QueueBackend,
-	QueueJob,
-	QueueStats,
-} from "./types.ts";
+import type { EnqueueOptions, JobStatus, QueueBackend, QueueJob, QueueStats } from "./types.ts";
 
 interface RawJobRow {
 	id: string;
@@ -40,7 +34,8 @@ function rowToJob<TPayload = unknown>(row: RawJobRow): QueueJob<TPayload> {
 		backoffMs: Number(row.backoff_ms),
 		runAtMs: Number(row.run_at_ms),
 		lockedBy: row.locked_by ?? null,
-		lockedAtMs: row.locked_at_ms !== null && row.locked_at_ms !== undefined ? Number(row.locked_at_ms) : null,
+		lockedAtMs:
+			row.locked_at_ms !== null && row.locked_at_ms !== undefined ? Number(row.locked_at_ms) : null,
 		lastError: row.last_error ?? null,
 		idempotencyKey: row.idempotency_key ?? null,
 		createdAtMs: Number(row.created_at_ms),
@@ -160,7 +155,11 @@ export class SqliteQueueBackend implements QueueBackend {
 		return rowToJob<TPayload>(created);
 	}
 
-	async claimNext(queueName: string, workerId: string, nowMs = Date.now()): Promise<QueueJob | null> {
+	async claimNext(
+		queueName: string,
+		workerId: string,
+		nowMs = Date.now(),
+	): Promise<QueueJob | null> {
 		const tx = this.db.transaction((): RawJobRow | null => {
 			const updated = this.db
 				.query<RawJobRow, [string, number, number, string, number]>(
@@ -434,7 +433,11 @@ export class PostgresQueueBackend implements QueueBackend {
 		return rowToJob<TPayload>(row);
 	}
 
-	async claimNext(queueName: string, workerId: string, nowMs = Date.now()): Promise<QueueJob | null> {
+	async claimNext(
+		queueName: string,
+		workerId: string,
+		nowMs = Date.now(),
+	): Promise<QueueJob | null> {
 		return this.sql.transaction(async (tx) => {
 			const res = await tx.query<RawJobRow>(
 				`UPDATE _cakebase_jobs
@@ -503,10 +506,9 @@ export class PostgresQueueBackend implements QueueBackend {
 	}
 
 	async getJob(jobId: string): Promise<QueueJob | null> {
-		const res = await this.sql.query<RawJobRow>(
-			`SELECT * FROM _cakebase_jobs WHERE id = ?`,
-			[jobId],
-		);
+		const res = await this.sql.query<RawJobRow>(`SELECT * FROM _cakebase_jobs WHERE id = ?`, [
+			jobId,
+		]);
 		return res.rows[0] ? rowToJob(res.rows[0]) : null;
 	}
 
@@ -581,10 +583,10 @@ export class PostgresQueueBackend implements QueueBackend {
 	}
 
 	async releaseLease(name: string, ownerId: string): Promise<void> {
-		await this.sql.execute(
-			`DELETE FROM _cakebase_cron_leases WHERE name = ? AND owner_id = ?`,
-			[name, ownerId],
-		);
+		await this.sql.execute(`DELETE FROM _cakebase_cron_leases WHERE name = ? AND owner_id = ?`, [
+			name,
+			ownerId,
+		]);
 	}
 }
 
@@ -663,22 +665,38 @@ export class RedisQueueBackend implements QueueBackend {
 	private async saveJob(job: QueueJob): Promise<void> {
 		await this.client.send("HSET", [
 			this.jobKey(job.id),
-			"id", job.id,
-			"queueName", job.queueName,
-			"branch", job.branch,
-			"tenantId", job.tenantId,
-			"payloadJson", JSON.stringify(job.payload ?? null),
-			"status", job.status,
-			"attempts", String(job.attempts),
-			"maxAttempts", String(job.maxAttempts),
-			"backoffMs", String(job.backoffMs),
-			"runAtMs", String(job.runAtMs),
-			"lockedBy", job.lockedBy ?? "",
-			"lockedAtMs", job.lockedAtMs !== null ? String(job.lockedAtMs) : "",
-			"lastError", job.lastError ?? "",
-			"idempotencyKey", job.idempotencyKey ?? "",
-			"createdAtMs", String(job.createdAtMs),
-			"updatedAtMs", String(job.updatedAtMs),
+			"id",
+			job.id,
+			"queueName",
+			job.queueName,
+			"branch",
+			job.branch,
+			"tenantId",
+			job.tenantId,
+			"payloadJson",
+			JSON.stringify(job.payload ?? null),
+			"status",
+			job.status,
+			"attempts",
+			String(job.attempts),
+			"maxAttempts",
+			String(job.maxAttempts),
+			"backoffMs",
+			String(job.backoffMs),
+			"runAtMs",
+			String(job.runAtMs),
+			"lockedBy",
+			job.lockedBy ?? "",
+			"lockedAtMs",
+			job.lockedAtMs !== null ? String(job.lockedAtMs) : "",
+			"lastError",
+			job.lastError ?? "",
+			"idempotencyKey",
+			job.idempotencyKey ?? "",
+			"createdAtMs",
+			String(job.createdAtMs),
+			"updatedAtMs",
+			String(job.updatedAtMs),
 		]);
 		await this.client.send("SADD", [this.allJobsKey(), job.id]);
 	}
@@ -757,7 +775,11 @@ export class RedisQueueBackend implements QueueBackend {
 		}
 	}
 
-	async claimNext(queueName: string, workerId: string, nowMs = Date.now()): Promise<QueueJob | null> {
+	async claimNext(
+		queueName: string,
+		workerId: string,
+		nowMs = Date.now(),
+	): Promise<QueueJob | null> {
 		await this.promoteDelayed(queueName, nowMs);
 		const id = (await this.client.send("LPOP", [this.readyKey(queueName)])) as string | null;
 		if (!id) return null;
@@ -804,7 +826,11 @@ export class RedisQueueBackend implements QueueBackend {
 			job.runAtMs = nowMs + delayMs;
 			await this.saveJob(job);
 			if (delayMs > 0) {
-				await this.client.send("ZADD", [this.delayedKey(job.queueName), String(job.runAtMs), job.id]);
+				await this.client.send("ZADD", [
+					this.delayedKey(job.queueName),
+					String(job.runAtMs),
+					job.id,
+				]);
 			} else {
 				await this.client.send("RPUSH", [this.readyKey(job.queueName), job.id]);
 			}
@@ -815,9 +841,7 @@ export class RedisQueueBackend implements QueueBackend {
 
 	async getJob(jobId: string): Promise<QueueJob | null> {
 		const raw = (await this.client.send("HGETALL", [this.jobKey(jobId)])) as
-			| Record<string, string>
-			| string[]
-			| null;
+			Record<string, string> | string[] | null;
 		if (!raw) return null;
 		if (Array.isArray(raw)) {
 			if (raw.length === 0) return null;

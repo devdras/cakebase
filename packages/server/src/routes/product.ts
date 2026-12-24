@@ -13,7 +13,11 @@ export interface ProductRouteDeps {
 	branchManager: BranchManager;
 }
 
-function jsonResponse(data: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
+function jsonResponse(
+	data: unknown,
+	status = 200,
+	extraHeaders?: Record<string, string>,
+): Response {
 	return new Response(JSON.stringify(data), {
 		status,
 		headers: {
@@ -161,11 +165,12 @@ export function registerProductRoutes(router: Router, deps: ProductRouteDeps): v
 				);
 			}
 
-			const eventName = typeof body.eventName === "string"
-				? body.eventName
-				: typeof body.event === "string"
-					? body.event
-					: "";
+			const eventName =
+				typeof body.eventName === "string"
+					? body.eventName
+					: typeof body.event === "string"
+						? body.event
+						: "";
 			if (!eventName) {
 				return jsonResponse({ error: "Missing required field 'eventName'" }, 400);
 			}
@@ -178,7 +183,8 @@ export function registerProductRoutes(router: Router, deps: ProductRouteDeps): v
 				tenantId,
 				branch,
 				eventName,
-				userId: typeof body.userId === "string" ? body.userId : ctx.requestContext.actorId ?? null,
+				userId:
+					typeof body.userId === "string" ? body.userId : (ctx.requestContext.actorId ?? null),
 				sessionId: typeof body.sessionId === "string" ? body.sessionId : null,
 				properties:
 					body.properties && typeof body.properties === "object" && !Array.isArray(body.properties)
@@ -318,9 +324,8 @@ export function registerProductRoutes(router: Router, deps: ProductRouteDeps): v
 				);
 			}
 
-			const userId = typeof body.userId === "string"
-				? body.userId
-				: ctx.requestContext.actorId ?? "";
+			const userId =
+				typeof body.userId === "string" ? body.userId : (ctx.requestContext.actorId ?? "");
 			if (!userId) {
 				return jsonResponse({ error: "Field 'userId' is required" }, 400);
 			}

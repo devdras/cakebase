@@ -1,28 +1,28 @@
 {
-  "name": "@cakebase/core",
-  "version": "0.1.0",
-  "type": "module",
-  "bin": {
-    "cakebase": "./src/cli.ts"
-  },
-  "exports": {
-    ".": "./src/index.ts"
-  },
-  "dependencies": {
-    "@cakebase/ai": "workspace:*",
-    "@cakebase/auth": "workspace:*",
-    "@cakebase/db": "workspace:*",
-    "@cakebase/observability": "workspace:*",
-    "@cakebase/product": "workspace:*",
-    "@cakebase/queue": "workspace:*",
-    "@cakebase/rpc": "workspace:*",
-    "@cakebase/secrets": "workspace:*",
-    "@cakebase/server": "workspace:*",
-    "@cakebase/storage": "workspace:*",
-    "zod": "^3.25.0"
-  },
-  "scripts": {
-    "typecheck": "tsc -p tsconfig.json",
-    "test": "bun test"
-  }
+	"name": "@cakebase/core",
+	"version": "0.1.0",
+	"type": "module",
+	"bin": {
+		"cakebase": "./src/cli.ts"
+	},
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"dependencies": {
+		"@cakebase/ai": "workspace:*",
+		"@cakebase/auth": "workspace:*",
+		"@cakebase/db": "workspace:*",
+		"@cakebase/observability": "workspace:*",
+		"@cakebase/product": "workspace:*",
+		"@cakebase/queue": "workspace:*",
+		"@cakebase/rpc": "workspace:*",
+		"@cakebase/secrets": "workspace:*",
+		"@cakebase/server": "workspace:*",
+		"@cakebase/storage": "workspace:*",
+		"zod": "^3.25.0"
+	},
+	"scripts": {
+		"typecheck": "bun check -p tsconfig.json",
+		"test": "bun test"
+	}
 }

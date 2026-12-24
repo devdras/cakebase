@@ -182,9 +182,11 @@ export const welcomeFlow = defineWorkflow({
 			},
 		});
 		registry.registerWorkflow(wf);
-		expect(registry.listWorkflows().map((w) => w.name).sort()).toEqual([
-			"inline-wf",
-			"welcome-flow",
-		]);
+		expect(
+			registry
+				.listWorkflows()
+				.map((w) => w.name)
+				.sort(),
+		).toEqual(["inline-wf", "welcome-flow"]);
 	});
 });

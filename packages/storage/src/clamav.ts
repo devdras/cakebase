@@ -233,11 +233,10 @@ export function createMockClamdServer(opts?: {
 				}
 
 				while (state.buffer.byteLength >= 4) {
-					const chunkLen = new DataView(
-						state.buffer.buffer,
-						state.buffer.byteOffset,
-						4,
-					).getUint32(0, false);
+					const chunkLen = new DataView(state.buffer.buffer, state.buffer.byteOffset, 4).getUint32(
+						0,
+						false,
+					);
 
 					if (chunkLen === 0) {
 						state.done = true;

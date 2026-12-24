@@ -43,12 +43,8 @@ export class FlySpritesAdapter {
 	constructor(options: FlySpritesAdapterOptions) {
 		this.#apiToken = options.apiToken;
 		this.#appName = options.appName;
-		this.#baseUrl = (options.baseUrl ?? "https://api.sprites.dev/v1").replace(
-			/\/+$/,
-			"",
-		);
-		this.#defaultIdleTimeoutMs =
-			options.defaultIdleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS;
+		this.#baseUrl = (options.baseUrl ?? "https://api.sprites.dev/v1").replace(/\/+$/, "");
+		this.#defaultIdleTimeoutMs = options.defaultIdleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS;
 		this.#fetch = options.fetchImpl ?? fetch;
 	}
 
@@ -132,10 +128,7 @@ export class FlySpritesAdapter {
 		return hibernated;
 	}
 
-	async wakePreview(
-		previewId: string,
-		nowMs = Date.now(),
-	): Promise<SpritePreview> {
+	async wakePreview(previewId: string, nowMs = Date.now()): Promise<SpritePreview> {
 		const preview = this.#previews.get(previewId);
 		if (!preview) {
 			throw new Error(`Sprite preview "${previewId}" not found`);
@@ -157,13 +150,10 @@ export class FlySpritesAdapter {
 
 	async destroyPreview(previewId: string): Promise<void> {
 		const preview = this.#previews.get(previewId);
-		const res = await this.#fetch(
-			`${this.#baseUrl}/apps/${this.#appName}/sprites/${previewId}`,
-			{
-				method: "DELETE",
-				headers: this.#headers(),
-			},
-		);
+		const res = await this.#fetch(`${this.#baseUrl}/apps/${this.#appName}/sprites/${previewId}`, {
+			method: "DELETE",
+			headers: this.#headers(),
+		});
 		if (!res.ok && res.status !== 404) {
 			throw new Error(`FlySprites destroy failed (${res.status}): ${await res.text()}`);
 		}
@@ -176,8 +166,6 @@ export class FlySpritesAdapter {
 	listPreviews(projectId?: string): SpritePreview[] {
 		const list = Array.from(this.#previews.values());
 		if (!projectId) return list.map((p) => ({ ...p }));
-		return list
-			.filter((p) => p.projectId === projectId)
-			.map((p) => ({ ...p }));
+		return list.filter((p) => p.projectId === projectId).map((p) => ({ ...p }));
 	}
 }

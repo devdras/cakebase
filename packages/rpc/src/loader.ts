@@ -20,7 +20,10 @@ function collectModuleFiles(dir: string): string[] {
 		if (st.isDirectory()) {
 			files.push(...collectModuleFiles(fullPath));
 		} else if (
-			(entry.endsWith(".ts") || entry.endsWith(".js") || entry.endsWith(".mts") || entry.endsWith(".mjs")) &&
+			(entry.endsWith(".ts") ||
+				entry.endsWith(".js") ||
+				entry.endsWith(".mts") ||
+				entry.endsWith(".mjs")) &&
 			!entry.endsWith(".d.ts") &&
 			!entry.endsWith(".test.ts") &&
 			!entry.endsWith(".spec.ts")

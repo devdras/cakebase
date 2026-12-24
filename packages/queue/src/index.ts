@@ -4,11 +4,7 @@ export {
 	SqliteQueueBackend,
 	type RedisQueueBackendOptions,
 } from "./backends.ts";
-export {
-	CronScheduler,
-	matchesCron,
-	type CronSchedulerOptions,
-} from "./cron.ts";
+export { CronScheduler, matchesCron, type CronSchedulerOptions } from "./cron.ts";
 export { CakebaseQueue } from "./queue.ts";
 export {
 	StepSleepSignal,

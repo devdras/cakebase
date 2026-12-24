@@ -1,10 +1,6 @@
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import type { DbConnection } from "@cakebase/db";
-import {
-	buildBranchStorageKey,
-	normalizeObjectPath,
-	validateStorageSegment,
-} from "./adapters.ts";
+import { buildBranchStorageKey, normalizeObjectPath, validateStorageSegment } from "./adapters.ts";
 import { scanWithClamAv } from "./clamav.ts";
 import {
 	type RenderUrlParams,
@@ -253,7 +249,20 @@ export class StorageService {
 			`INSERT INTO _cakebase_storage_objects
 			 (id, branch, tenant_id, bucket, path, size, mime_type, scan_status, scan_signature, etag, storage_key, created_at, updated_at)
 			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)`,
-			[id, branch, tenantId, bucket, path, input.bytes.byteLength, mimeType, scanStatus, etag, storageKey, now, now],
+			[
+				id,
+				branch,
+				tenantId,
+				bucket,
+				path,
+				input.bytes.byteLength,
+				mimeType,
+				scanStatus,
+				etag,
+				storageKey,
+				now,
+				now,
+			],
 		);
 
 		return {
@@ -317,7 +326,10 @@ export class StorageService {
 
 		const scan = this.clamAv
 			? await scanWithClamAv(bytes, this.clamAv)
-			: ({ status: "error", message: "ClamAV scanner is not configured" } satisfies ClamAvScanResult);
+			: ({
+					status: "error",
+					message: "ClamAV scanner is not configured",
+				} satisfies ClamAvScanResult);
 
 		const now = new Date().toISOString();
 		const signature = scan.status === "infected" ? (scan.signature ?? "UNKNOWN") : null;
@@ -532,7 +544,13 @@ export class StorageService {
 			widthAllowlist: this.widthAllowlist,
 		});
 
-		await this.adapter.put(branch, this.cacheBucket, cachePath, rendered.bytes, rendered.contentType);
+		await this.adapter.put(
+			branch,
+			this.cacheBucket,
+			cachePath,
+			rendered.bytes,
+			rendered.contentType,
+		);
 
 		return {
 			bytes: rendered.bytes,

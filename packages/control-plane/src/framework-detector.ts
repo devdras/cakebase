@@ -1,11 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-export type DetectedFramework =
-	| "nitro"
-	| "nextjs-standalone"
-	| "sveltekit"
-	| "vite-spa";
+export type DetectedFramework = "nitro" | "nextjs-standalone" | "sveltekit" | "vite-spa";
 
 export interface FrameworkDetectionResult {
 	framework: DetectedFramework;
@@ -30,12 +26,7 @@ const NITRO_CONFIGS = [
 	"nitro.config.cjs",
 ];
 
-const NEXT_CONFIGS = [
-	"next.config.ts",
-	"next.config.js",
-	"next.config.mjs",
-	"next.config.cjs",
-];
+const NEXT_CONFIGS = ["next.config.ts", "next.config.js", "next.config.mjs", "next.config.cjs"];
 
 const SVELTE_CONFIGS = [
 	"svelte.config.js",
@@ -44,12 +35,7 @@ const SVELTE_CONFIGS = [
 	"svelte.config.cjs",
 ];
 
-const VITE_CONFIGS = [
-	"vite.config.ts",
-	"vite.config.js",
-	"vite.config.mjs",
-	"vite.config.cjs",
-];
+const VITE_CONFIGS = ["vite.config.ts", "vite.config.js", "vite.config.mjs", "vite.config.cjs"];
 
 function findExistingFile(dir: string, candidates: string[]): string | null {
 	for (const file of candidates) {

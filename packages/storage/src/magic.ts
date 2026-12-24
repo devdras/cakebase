@@ -64,7 +64,11 @@ export function detectMimeType(bytes: Uint8Array): string | null {
 	}
 
 	// WebP: RIFF....WEBP
-	if (bytes.length >= 12 && readAscii(bytes, 0, 4) === "RIFF" && readAscii(bytes, 8, 4) === "WEBP") {
+	if (
+		bytes.length >= 12 &&
+		readAscii(bytes, 0, 4) === "RIFF" &&
+		readAscii(bytes, 8, 4) === "WEBP"
+	) {
 		return "image/webp";
 	}
 

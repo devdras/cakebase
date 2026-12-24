@@ -1,15 +1,15 @@
 {
-  "name": "@cakebase/queue",
-  "version": "0.1.0",
-  "type": "module",
-  "exports": {
-    ".": "./src/index.ts"
-  },
-  "dependencies": {
-    "@cakebase/db": "workspace:*"
-  },
-  "scripts": {
-    "typecheck": "tsc -p tsconfig.json",
-    "test": "bun test"
-  }
+	"name": "@cakebase/queue",
+	"version": "0.1.0",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"dependencies": {
+		"@cakebase/db": "workspace:*"
+	},
+	"scripts": {
+		"typecheck": "bun check -p tsconfig.json",
+		"test": "bun test"
+	}
 }

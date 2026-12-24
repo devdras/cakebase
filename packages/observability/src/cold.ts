@@ -101,7 +101,7 @@ export function exportColdArchive(
 	for (const row of rows) {
 		if (minTsMs === null || row.ts_ms < minTsMs) minTsMs = row.ts_ms;
 		if (maxTsMs === null || row.ts_ms > maxTsMs) maxTsMs = row.ts_ms;
-		let attrs: Record<string, unknown> = {};
+		let attrs: Record<string, unknown>;
 		try {
 			attrs = JSON.parse(row.attributes_json) as Record<string, unknown>;
 		} catch {

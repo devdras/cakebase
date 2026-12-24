@@ -114,15 +114,17 @@ export function resolveOrCreateMasterKey(
 	configuredKey?: string | Uint8Array,
 ): string | Uint8Array {
 	if (configuredKey !== undefined) {
-		if (typeof configuredKey === "string" ? configuredKey.trim().length > 0 : configuredKey.byteLength > 0) {
+		if (
+			typeof configuredKey === "string"
+				? configuredKey.trim().length > 0
+				: configuredKey.byteLength > 0
+		) {
 			return configuredKey;
 		}
 	}
 
 	if (process.env.NODE_ENV === "production") {
-		throw new Error(
-			"CAKEBASE_MASTER_KEY (or explicit masterKey) is required in production mode.",
-		);
+		throw new Error("CAKEBASE_MASTER_KEY (or explicit masterKey) is required in production mode.");
 	}
 
 	mkdirSync(dataDir, { recursive: true });

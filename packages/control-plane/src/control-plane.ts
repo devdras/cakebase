@@ -18,14 +18,8 @@ import {
 	LocalEphemeralMicroVmDriver,
 	type MicroVmDriver,
 } from "./builder.ts";
-import {
-	type FrameworkDetectionResult,
-	detectFramework,
-} from "./framework-detector.ts";
-import {
-	type DeployEnvironment,
-	FlyMachinesAdapter,
-} from "./orchestrators/fly-machines.ts";
+import { type FrameworkDetectionResult, detectFramework } from "./framework-detector.ts";
+import { type DeployEnvironment, FlyMachinesAdapter } from "./orchestrators/fly-machines.ts";
 import { FlySpritesAdapter } from "./orchestrators/fly-sprites.ts";
 import { K8sByocAdapter } from "./orchestrators/k8s-byoc.ts";
 
@@ -158,8 +152,7 @@ export async function createControlPlane(
 		}
 	}
 
-	const microVmDriver =
-		options.microVmDriver ?? new LocalEphemeralMicroVmDriver();
+	const microVmDriver = options.microVmDriver ?? new LocalEphemeralMicroVmDriver();
 	const cdnOffloader = options.cdnOffloader ?? new InMemoryCdnOffloader();
 
 	const flyMachines =
@@ -245,9 +238,7 @@ export async function createControlPlane(
 			projectId: z.string().min(1),
 			branch: z.string().min(1).default("main"),
 			projectDir: z.string().optional(),
-			framework: z
-				.enum(["nitro", "nextjs-standalone", "sveltekit", "vite-spa"])
-				.optional(),
+			framework: z.enum(["nitro", "nextjs-standalone", "sveltekit", "vite-spa"]).optional(),
 			buildCommand: z.string().optional(),
 			outputDir: z.string().optional(),
 			staticDir: z.string().optional(),
@@ -285,18 +276,12 @@ export async function createControlPlane(
 					detection,
 					buildId,
 				});
-				const updated = await updateRecord(
-					conn,
-					"cp_builds",
-					CP_TENANT_SCOPE,
-					buildId,
-					{
-						framework: result.framework.framework,
-						status: "succeeded",
-						vm_id: result.vmId,
-						cdn_url: result.cdn.baseUrl,
-					},
-				);
+				const updated = await updateRecord(conn, "cp_builds", CP_TENANT_SCOPE, buildId, {
+					framework: result.framework.framework,
+					status: "succeeded",
+					vm_id: result.vmId,
+					cdn_url: result.cdn.baseUrl,
+				});
 				return { build: updated, result };
 			} catch (err) {
 				await updateRecord(conn, "cp_builds", CP_TENANT_SCOPE, buildId, {
@@ -325,14 +310,9 @@ export async function createControlPlane(
 				throw new Error("Build orchestrator is not initialized yet");
 			}
 
-			const existingEnvs = await listRecords(
-				conn,
-				"cp_environments",
-				CP_TENANT_SCOPE,
-				{
-					filter: { project_id: input.projectId, name: input.environment },
-				},
-			);
+			const existingEnvs = await listRecords(conn, "cp_environments", CP_TENANT_SCOPE, {
+				filter: { project_id: input.projectId, name: input.environment },
+			});
 			const existingEnv = existingEnvs[0];
 			const currentBlue =
 				typeof existingEnv?.active_url === "string"
@@ -346,35 +326,24 @@ export async function createControlPlane(
 				switchTraffic: options.switchTraffic ?? (async () => {}),
 			});
 
-			const deployment = await insertRecord(
-				conn,
-				"cp_deployments",
-				CP_TENANT_SCOPE,
-				{
-					project_id: input.projectId,
-					environment: input.environment,
-					build_id: input.buildId,
-					target_url: swap.activeTarget,
-					status: swap.swapped ? "active" : "rolled_back",
-					swapped: swap.swapped,
-					rolled_back: swap.rolledBack,
-				},
-			);
+			const deployment = await insertRecord(conn, "cp_deployments", CP_TENANT_SCOPE, {
+				project_id: input.projectId,
+				environment: input.environment,
+				build_id: input.buildId,
+				target_url: swap.activeTarget,
+				status: swap.swapped ? "active" : "rolled_back",
+				swapped: swap.swapped,
+				rolled_back: swap.rolledBack,
+			});
 
 			if (swap.swapped) {
 				if (existingEnv) {
-					await updateRecord(
-						conn,
-						"cp_environments",
-						CP_TENANT_SCOPE,
-						String(existingEnv.id),
-						{
-							branch: input.branch,
-							active_deployment_id: String(deployment.id),
-							active_url: input.targetUrl,
-							status: "active",
-						},
-					);
+					await updateRecord(conn, "cp_environments", CP_TENANT_SCOPE, String(existingEnv.id), {
+						branch: input.branch,
+						active_deployment_id: String(deployment.id),
+						active_url: input.targetUrl,
+						status: "active",
+					});
 				} else {
 					await insertRecord(conn, "cp_environments", CP_TENANT_SCOPE, {
 						project_id: input.projectId,
@@ -462,46 +431,30 @@ export async function createControlPlane(
 					switchTraffic: options.switchTraffic ?? (async () => {}),
 				});
 
-				const deployment = await insertRecord(
-					conn,
-					"cp_deployments",
-					CP_TENANT_SCOPE,
-					{
-						project_id: input.projectId,
-						environment: input.environment,
-						build_id: built.buildId,
-						target_url: swap.activeTarget,
-						status: swap.swapped ? "active" : "rolled_back",
-						swapped: swap.swapped,
-						rolled_back: swap.rolledBack,
-					},
-				);
+				const deployment = await insertRecord(conn, "cp_deployments", CP_TENANT_SCOPE, {
+					project_id: input.projectId,
+					environment: input.environment,
+					build_id: built.buildId,
+					target_url: swap.activeTarget,
+					status: swap.swapped ? "active" : "rolled_back",
+					swapped: swap.swapped,
+					rolled_back: swap.rolledBack,
+				});
 
 				if (swap.swapped) {
-					const existing = await listRecords(
-						conn,
-						"cp_environments",
-						CP_TENANT_SCOPE,
-						{
-							filter: {
-								project_id: input.projectId,
-								name: input.environment,
-							},
+					const existing = await listRecords(conn, "cp_environments", CP_TENANT_SCOPE, {
+						filter: {
+							project_id: input.projectId,
+							name: input.environment,
 						},
-					);
+					});
 					if (existing[0]) {
-						await updateRecord(
-							conn,
-							"cp_environments",
-							CP_TENANT_SCOPE,
-							String(existing[0].id),
-							{
-								branch: input.branch,
-								active_deployment_id: String(deployment.id),
-								active_url: swap.activeTarget,
-								status: "active",
-							},
-						);
+						await updateRecord(conn, "cp_environments", CP_TENANT_SCOPE, String(existing[0].id), {
+							branch: input.branch,
+							active_deployment_id: String(deployment.id),
+							active_url: swap.activeTarget,
+							status: "active",
+						});
 					} else {
 						await insertRecord(conn, "cp_environments", CP_TENANT_SCOPE, {
 							project_id: input.projectId,

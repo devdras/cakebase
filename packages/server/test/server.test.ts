@@ -78,18 +78,28 @@ describe("CakebaseServer", () => {
 	test("enforces role gating for api vs admin", async () => {
 		const apiEnv = await createTestServer("api");
 		try {
-			expect((await apiEnv.server.fetch(new Request("http://localhost/v1/collections"))).status).toBe(200);
+			expect(
+				(await apiEnv.server.fetch(new Request("http://localhost/v1/collections"))).status,
+			).toBe(200);
 			expect((await apiEnv.server.fetch(new Request("http://localhost/_admin"))).status).toBe(404);
-			expect((await apiEnv.server.fetch(new Request("http://localhost/_admin/api/branches"))).status).toBe(404);
+			expect(
+				(await apiEnv.server.fetch(new Request("http://localhost/_admin/api/branches"))).status,
+			).toBe(404);
 		} finally {
 			await apiEnv.server.stop();
 		}
 
 		const adminEnv = await createTestServer("admin");
 		try {
-			expect((await adminEnv.server.fetch(new Request("http://localhost/v1/collections"))).status).toBe(404);
-			expect((await adminEnv.server.fetch(new Request("http://localhost/_admin"))).status).toBe(200);
-			expect((await adminEnv.server.fetch(new Request("http://localhost/_admin/api/branches"))).status).toBe(200);
+			expect(
+				(await adminEnv.server.fetch(new Request("http://localhost/v1/collections"))).status,
+			).toBe(404);
+			expect((await adminEnv.server.fetch(new Request("http://localhost/_admin"))).status).toBe(
+				200,
+			);
+			expect(
+				(await adminEnv.server.fetch(new Request("http://localhost/_admin/api/branches"))).status,
+			).toBe(200);
 		} finally {
 			await adminEnv.server.stop();
 		}
@@ -173,7 +183,9 @@ describe("CakebaseServer", () => {
 			);
 			expect(createBranchRes.status).toBe(201);
 
-			const listBranchesRes = await server.fetch(new Request("http://localhost/_admin/api/branches"));
+			const listBranchesRes = await server.fetch(
+				new Request("http://localhost/_admin/api/branches"),
+			);
 			expect(listBranchesRes.status).toBe(200);
 			const branchesBody = (await listBranchesRes.json()) as { branches: Array<{ name: string }> };
 			expect(branchesBody.branches.map((b) => b.name)).toContain("feat-login");

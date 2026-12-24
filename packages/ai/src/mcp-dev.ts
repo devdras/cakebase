@@ -63,10 +63,7 @@ export function createDevMcpServer(deps: DevMcpDeps): McpServer {
 				const collections = await getStoredCollections(conn);
 				return jsonToolResult({ branch: targetBranch, collections });
 			} catch (err) {
-				return jsonToolResult(
-					{ error: err instanceof Error ? err.message : String(err) },
-					true,
-				);
+				return jsonToolResult({ error: err instanceof Error ? err.message : String(err) }, true);
 			}
 		},
 	);
@@ -88,10 +85,7 @@ export function createDevMcpServer(deps: DevMcpDeps): McpServer {
 				const plan = await planMigrations(conn, collections);
 				return jsonToolResult({ branch: targetBranch, plan });
 			} catch (err) {
-				return jsonToolResult(
-					{ error: err instanceof Error ? err.message : String(err) },
-					true,
-				);
+				return jsonToolResult({ error: err instanceof Error ? err.message : String(err) }, true);
 			}
 		},
 	);
@@ -111,10 +105,7 @@ export function createDevMcpServer(deps: DevMcpDeps): McpServer {
 				const info = await deps.branchManager.createBranch(name, parentBranch ?? "main");
 				return jsonToolResult({ branch: info });
 			} catch (err) {
-				return jsonToolResult(
-					{ error: err instanceof Error ? err.message : String(err) },
-					true,
-				);
+				return jsonToolResult({ error: err instanceof Error ? err.message : String(err) }, true);
 			}
 		},
 	);
@@ -131,10 +122,7 @@ export function createDevMcpServer(deps: DevMcpDeps): McpServer {
 				const branches = await deps.branchManager.listBranches();
 				return jsonToolResult({ branches });
 			} catch (err) {
-				return jsonToolResult(
-					{ error: err instanceof Error ? err.message : String(err) },
-					true,
-				);
+				return jsonToolResult({ error: err instanceof Error ? err.message : String(err) }, true);
 			}
 		},
 	);
@@ -154,10 +142,7 @@ export function createDevMcpServer(deps: DevMcpDeps): McpServer {
 				const diff = await deps.branchManager.diffBranches(branchA, branchB);
 				return jsonToolResult({ diff });
 			} catch (err) {
-				return jsonToolResult(
-					{ error: err instanceof Error ? err.message : String(err) },
-					true,
-				);
+				return jsonToolResult({ error: err instanceof Error ? err.message : String(err) }, true);
 			}
 		},
 	);
@@ -176,10 +161,7 @@ export function createDevMcpServer(deps: DevMcpDeps): McpServer {
 				await deps.branchManager.deleteBranch(name);
 				return jsonToolResult({ deleted: true, name });
 			} catch (err) {
-				return jsonToolResult(
-					{ error: err instanceof Error ? err.message : String(err) },
-					true,
-				);
+				return jsonToolResult({ error: err instanceof Error ? err.message : String(err) }, true);
 			}
 		},
 	);
@@ -207,10 +189,7 @@ export function createDevMcpServer(deps: DevMcpDeps): McpServer {
 				});
 				return jsonToolResult({ logs });
 			} catch (err) {
-				return jsonToolResult(
-					{ error: err instanceof Error ? err.message : String(err) },
-					true,
-				);
+				return jsonToolResult({ error: err instanceof Error ? err.message : String(err) }, true);
 			}
 		},
 	);
@@ -232,10 +211,7 @@ export function createDevMcpServer(deps: DevMcpDeps): McpServer {
 				const jobs = await deps.queue.listDlq(branch);
 				return jsonToolResult({ jobs });
 			} catch (err) {
-				return jsonToolResult(
-					{ error: err instanceof Error ? err.message : String(err) },
-					true,
-				);
+				return jsonToolResult({ error: err instanceof Error ? err.message : String(err) }, true);
 			}
 		},
 	);
@@ -260,10 +236,7 @@ export function createDevMcpServer(deps: DevMcpDeps): McpServer {
 				}
 				return jsonToolResult({ replayed: true, job });
 			} catch (err) {
-				return jsonToolResult(
-					{ error: err instanceof Error ? err.message : String(err) },
-					true,
-				);
+				return jsonToolResult({ error: err instanceof Error ? err.message : String(err) }, true);
 			}
 		},
 	);
@@ -298,10 +271,7 @@ export function createDevMcpServer(deps: DevMcpDeps): McpServer {
 				}
 				return jsonToolResult({ saved: false, dashboard: { name, ...config } });
 			} catch (err) {
-				return jsonToolResult(
-					{ error: err instanceof Error ? err.message : String(err) },
-					true,
-				);
+				return jsonToolResult({ error: err instanceof Error ? err.message : String(err) }, true);
 			}
 		},
 	);

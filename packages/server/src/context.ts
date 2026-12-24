@@ -54,7 +54,8 @@ export async function resolveRequestContext(
 	req: Request,
 	opts?: ResolveRequestContextOptions,
 ): Promise<RequestContext> {
-	const tenantId = req.headers.get("x-cakebase-tenant")?.trim() || opts?.defaultTenantId || "default";
+	const tenantId =
+		req.headers.get("x-cakebase-tenant")?.trim() || opts?.defaultTenantId || "default";
 
 	const headerBranch = req.headers.get("x-cakebase-branch")?.trim();
 	const subdomainBranch = headerBranch ? undefined : extractSubdomainBranch(req);

@@ -3,12 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BranchManager } from "@cakebase/db";
-import {
-	AiGateway,
-	BudgetExceededError,
-	PromptStore,
-	renderPrompt,
-} from "../src/index.ts";
+import { AiGateway, BudgetExceededError, PromptStore, renderPrompt } from "../src/index.ts";
 
 const tempDirs: string[] = [];
 
@@ -78,9 +73,7 @@ describe("PromptStore & AiGateway", () => {
 		});
 		expect(overridden?.branch).toBe("feat-x");
 		expect(overridden?.version).toBe(1);
-		expect(renderPrompt(overridden!.template, { name: "Ada" })).toBe(
-			"Welcome Ada from feat-x",
-		);
+		expect(renderPrompt(overridden!.template, { name: "Ada" })).toBe("Welcome Ada from feat-x");
 
 		const all = await store.listPrompts(conn, { name: "welcome" });
 		expect(all.length).toBe(3);

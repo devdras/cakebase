@@ -3,12 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AuthService } from "@cakebase/auth";
-import {
-	applyMigrations,
-	BranchManager,
-	type CollectionSchema,
-	insertRecord,
-} from "@cakebase/db";
+import { applyMigrations, BranchManager, type CollectionSchema, insertRecord } from "@cakebase/db";
 import { CakebaseQueue, SqliteQueueBackend, WorkflowEngine } from "@cakebase/queue";
 import { defineRpc, RpcRegistry } from "@cakebase/rpc";
 import { z } from "zod";
@@ -144,9 +139,7 @@ describe("Dev MCP HTTP", () => {
 		);
 		expect(createRes.status).toBe(200);
 		const createBody = await parseJsonRpcResponse(createRes);
-		const createText = (
-			createBody.result as { content: Array<{ text: string }> }
-		).content[0].text;
+		const createText = (createBody.result as { content: Array<{ text: string }> }).content[0].text;
 		expect(JSON.parse(createText).branch.name).toBe("dev-preview");
 
 		// inspect_schema
@@ -160,9 +153,8 @@ describe("Dev MCP HTTP", () => {
 		);
 		expect(inspectRes.status).toBe(200);
 		const inspectBody = await parseJsonRpcResponse(inspectRes);
-		const inspectText = (
-			inspectBody.result as { content: Array<{ text: string }> }
-		).content[0].text;
+		const inspectText = (inspectBody.result as { content: Array<{ text: string }> }).content[0]
+			.text;
 		expect(JSON.parse(inspectText).branch).toBe("dev-preview");
 
 		// branch_delete
@@ -176,9 +168,7 @@ describe("Dev MCP HTTP", () => {
 		);
 		expect(deleteRes.status).toBe(200);
 		const deleteBody = await parseJsonRpcResponse(deleteRes);
-		const deleteText = (
-			deleteBody.result as { content: Array<{ text: string }> }
-		).content[0].text;
+		const deleteText = (deleteBody.result as { content: Array<{ text: string }> }).content[0].text;
 		expect(JSON.parse(deleteText).deleted).toBe(true);
 
 		await bm.closeAll();
@@ -343,7 +333,11 @@ describe("Prod MCP HTTP & HITL workflow", () => {
 		const listBody = await parseJsonRpcResponse(listRes);
 		const tools = (
 			listBody.result as {
-				tools: Array<{ name: string; description?: string; annotations?: { destructiveHint?: boolean } }>;
+				tools: Array<{
+					name: string;
+					description?: string;
+					annotations?: { destructiveHint?: boolean };
+				}>;
 			}
 		).tools;
 		const toolNames = tools.map((t) => t.name).sort();

@@ -39,16 +39,8 @@ export interface CollectedArtifacts {
 
 export interface MicroVmDriver {
 	createVm(spec: MicroVmSpec): Promise<MicroVmHandle>;
-	exec(
-		vmId: string,
-		cmd: string,
-		env: Record<string, string>,
-	): Promise<MicroVmExecResult>;
-	collectArtifacts(
-		vmId: string,
-		outputDir: string,
-		staticDir: string,
-	): Promise<CollectedArtifacts>;
+	exec(vmId: string, cmd: string, env: Record<string, string>): Promise<MicroVmExecResult>;
+	collectArtifacts(vmId: string, outputDir: string, staticDir: string): Promise<CollectedArtifacts>;
 	destroyVm(vmId: string): Promise<void>;
 }
 
@@ -110,11 +102,7 @@ export class LocalEphemeralMicroVmDriver implements MicroVmDriver {
 		return { vmId, createdAt, metadata: spec.metadata };
 	}
 
-	async exec(
-		vmId: string,
-		cmd: string,
-		env: Record<string, string>,
-	): Promise<MicroVmExecResult> {
+	async exec(vmId: string, cmd: string, env: Record<string, string>): Promise<MicroVmExecResult> {
 		const record = this.vms.get(vmId);
 		if (!record) {
 			throw new Error(`MicroVM "${vmId}" does not exist`);
@@ -176,10 +164,7 @@ export class FlyMicroVmDriver implements MicroVmDriver {
 	constructor(options: FlyMicroVmDriverOptions) {
 		this.#apiToken = options.apiToken;
 		this.#appName = options.appName;
-		this.#baseUrl = (options.baseUrl ?? "https://api.machines.dev/v1").replace(
-			/\/+$/,
-			"",
-		);
+		this.#baseUrl = (options.baseUrl ?? "https://api.machines.dev/v1").replace(/\/+$/, "");
 		this.#fetch = options.fetchImpl ?? fetch;
 	}
 
@@ -222,23 +207,16 @@ export class FlyMicroVmDriver implements MicroVmDriver {
 		};
 	}
 
-	async exec(
-		vmId: string,
-		cmd: string,
-		env: Record<string, string>,
-	): Promise<MicroVmExecResult> {
+	async exec(vmId: string, cmd: string, env: Record<string, string>): Promise<MicroVmExecResult> {
 		const envPrefix = Object.entries(env)
 			.map(([k, v]) => `${k}=${JSON.stringify(v)}`)
 			.join(" ");
 		const fullCmd = envPrefix ? `${envPrefix} ${cmd}` : cmd;
-		const res = await this.#fetch(
-			`${this.#baseUrl}/apps/${this.#appName}/machines/${vmId}/exec`,
-			{
-				method: "POST",
-				headers: this.#headers(),
-				body: JSON.stringify({ command: ["sh", "-lc", fullCmd] }),
-			},
-		);
+		const res = await this.#fetch(`${this.#baseUrl}/apps/${this.#appName}/machines/${vmId}/exec`, {
+			method: "POST",
+			headers: this.#headers(),
+			body: JSON.stringify({ command: ["sh", "-lc", fullCmd] }),
+		});
 		if (!res.ok) {
 			throw new Error(`Fly exec failed (${res.status}): ${await res.text()}`);
 		}
@@ -288,10 +266,7 @@ export interface CdnOffloadResult {
 }
 
 export interface CdnOffloader {
-	offload(
-		prefix: string,
-		files: BuildArtifactFile[],
-	): Promise<CdnOffloadResult>;
+	offload(prefix: string, files: BuildArtifactFile[]): Promise<CdnOffloadResult>;
 }
 
 export class InMemoryCdnOffloader implements CdnOffloader {
@@ -302,10 +277,7 @@ export class InMemoryCdnOffloader implements CdnOffloader {
 		this.#baseUrl = baseUrl.replace(/\/+$/, "");
 	}
 
-	async offload(
-		prefix: string,
-		files: BuildArtifactFile[],
-	): Promise<CdnOffloadResult> {
+	async offload(prefix: string, files: BuildArtifactFile[]): Promise<CdnOffloadResult> {
 		const cleanPrefix = prefix.replace(/^\/+|\/+$/g, "");
 		const uploadedKeys: string[] = [];
 		for (const file of files) {
@@ -353,10 +325,7 @@ export class S3CdnOffloader implements CdnOffloader {
 		).replace(/\/+$/, "");
 	}
 
-	async offload(
-		prefix: string,
-		files: BuildArtifactFile[],
-	): Promise<CdnOffloadResult> {
+	async offload(prefix: string, files: BuildArtifactFile[]): Promise<CdnOffloadResult> {
 		const cleanPrefix = prefix.replace(/^\/+|\/+$/g, "");
 		const uploadedKeys: string[] = [];
 		for (const file of files) {
@@ -415,11 +384,7 @@ export class EphemeralBuildOrchestrator {
 	readonly #cdn: CdnOffloader;
 	readonly #secretsVault: SecretsVault;
 
-	constructor(options: {
-		driver: MicroVmDriver;
-		cdn: CdnOffloader;
-		secretsVault: SecretsVault;
-	}) {
+	constructor(options: { driver: MicroVmDriver; cdn: CdnOffloader; secretsVault: SecretsVault }) {
 		this.#driver = options.driver;
 		this.#cdn = options.cdn;
 		this.#secretsVault = options.secretsVault;
@@ -427,9 +392,7 @@ export class EphemeralBuildOrchestrator {
 
 	async runBuild(input: EphemeralBuildInput): Promise<EphemeralBuildResult> {
 		const buildId = input.buildId ?? `bld-${crypto.randomUUID().slice(0, 12)}`;
-		const framework =
-			input.detection ??
-			detectFramework(input.projectDir ?? process.cwd());
+		const framework = input.detection ?? detectFramework(input.projectDir ?? process.cwd());
 
 		// Strictly export ONLY `build_public` secrets into the ephemeral build VM.
 		// `runtime_secret` values MUST NEVER enter the microVM build environment.
@@ -457,13 +420,9 @@ export class EphemeralBuildOrchestrator {
 			},
 		});
 
-		let destroyed = false;
+		let destroyed: boolean;
 		try {
-			const execResult = await this.#driver.exec(
-				vm.vmId,
-				framework.buildCommand,
-				buildEnv,
-			);
+			const execResult = await this.#driver.exec(vm.vmId, framework.buildCommand, buildEnv);
 			if (execResult.exitCode !== 0) {
 				throw new Error(
 					`Build failed in microVM "${vm.vmId}" with exit code ${execResult.exitCode}: ${execResult.stderr || execResult.stdout}`,
@@ -495,9 +454,7 @@ export class EphemeralBuildOrchestrator {
 		}
 	}
 
-	async atomicBlueGreenSwap(
-		options: BlueGreenSwapOptions,
-	): Promise<BlueGreenSwapResult> {
+	async atomicBlueGreenSwap(options: BlueGreenSwapOptions): Promise<BlueGreenSwapResult> {
 		const fetchImpl = options.fetchImpl ?? fetch;
 		const checkReadyz =
 			options.checkReadyz ??
@@ -511,7 +468,7 @@ export class EphemeralBuildOrchestrator {
 				}
 			});
 
-		let healthy = false;
+		let healthy: boolean;
 		try {
 			healthy = await checkReadyz(options.greenTarget);
 		} catch {

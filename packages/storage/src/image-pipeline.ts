@@ -126,7 +126,12 @@ export async function renderOptimizedImage(
 	const srcWidth = meta.width;
 	const srcHeight = meta.height;
 
-	if (!Number.isFinite(srcWidth) || !Number.isFinite(srcHeight) || srcWidth <= 0 || srcHeight <= 0) {
+	if (
+		!Number.isFinite(srcWidth) ||
+		!Number.isFinite(srcHeight) ||
+		srcWidth <= 0 ||
+		srcHeight <= 0
+	) {
 		throw new StorageValidationError("Unable to decode image metadata", 415);
 	}
 

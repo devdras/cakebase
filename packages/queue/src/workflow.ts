@@ -60,8 +60,7 @@ interface WorkflowDbAdapter {
 
 function isSqliteDatabase(db: Database | SqlExecutor): db is Database {
 	return (
-		typeof (db as Database).exec === "function" &&
-		typeof (db as SqlExecutor).execute !== "function"
+		typeof (db as Database).exec === "function" && typeof (db as SqlExecutor).execute !== "function"
 	);
 }
 
@@ -164,7 +163,10 @@ function rowToRun(row: RawRunRow): WorkflowRun {
 		tenantId: row.tenant_id,
 		status: row.status,
 		input: JSON.parse(row.input_json),
-		output: row.output_json !== null && row.output_json !== undefined ? JSON.parse(row.output_json) : null,
+		output:
+			row.output_json !== null && row.output_json !== undefined
+				? JSON.parse(row.output_json)
+				: null,
 		error: row.error ?? null,
 		createdAtMs: Number(row.created_at_ms),
 		updatedAtMs: Number(row.updated_at_ms),
@@ -177,11 +179,18 @@ function rowToStep(row: RawStepRow): WorkflowStep {
 		stepId: row.step_id,
 		kind: row.kind,
 		status: row.status,
-		output: row.output_json !== null && row.output_json !== undefined ? JSON.parse(row.output_json) : null,
+		output:
+			row.output_json !== null && row.output_json !== undefined
+				? JSON.parse(row.output_json)
+				: null,
 		eventName: row.event_name ?? null,
 		matchFilter: row.match_json ? (JSON.parse(row.match_json) as Record<string, unknown>) : null,
-		wakeAtMs: row.wake_at_ms !== null && row.wake_at_ms !== undefined ? Number(row.wake_at_ms) : null,
-		expiresAtMs: row.expires_at_ms !== null && row.expires_at_ms !== undefined ? Number(row.expires_at_ms) : null,
+		wakeAtMs:
+			row.wake_at_ms !== null && row.wake_at_ms !== undefined ? Number(row.wake_at_ms) : null,
+		expiresAtMs:
+			row.expires_at_ms !== null && row.expires_at_ms !== undefined
+				? Number(row.expires_at_ms)
+				: null,
 		timedOut: Boolean(row.timed_out),
 		createdAtMs: Number(row.created_at_ms),
 		updatedAtMs: Number(row.updated_at_ms),
@@ -213,7 +222,10 @@ export class WorkflowEngine {
 	private readonly queue: CakebaseQueue;
 	private readonly db: WorkflowDbAdapter;
 	private readonly definitions = new Map<string, WorkflowDefinition>();
-	private readonly matchPredicates = new Map<string, (payload: Record<string, unknown>) => boolean>();
+	private readonly matchPredicates = new Map<
+		string,
+		(payload: Record<string, unknown>) => boolean
+	>();
 	private workerRegistered = false;
 
 	constructor(opts: WorkflowEngineOptions) {
@@ -368,9 +380,11 @@ export class WorkflowEngine {
 			run: async <T>(stepId: string, fn: () => Promise<T> | T): Promise<T> => {
 				const existing = await this.getStepRow(run.id, stepId);
 				if (existing && existing.status === "completed") {
-					return (existing.output_json !== null && existing.output_json !== undefined
-						? JSON.parse(existing.output_json)
-						: undefined) as T;
+					return (
+						existing.output_json !== null && existing.output_json !== undefined
+							? JSON.parse(existing.output_json)
+							: undefined
+					) as T;
 				}
 
 				const result = await fn();
@@ -445,9 +459,11 @@ export class WorkflowEngine {
 						}
 						return null;
 					}
-					return (existing.output_json !== null && existing.output_json !== undefined
-						? JSON.parse(existing.output_json)
-						: null) as T | null;
+					return (
+						existing.output_json !== null && existing.output_json !== undefined
+							? JSON.parse(existing.output_json)
+							: null
+					) as T | null;
 				}
 
 				if (existing && existing.status === "waiting") {

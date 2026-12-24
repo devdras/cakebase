@@ -1,24 +1,25 @@
 {
-  "name": "cakebase",
-  "private": true,
-  "version": "0.1.0",
-  "type": "module",
-  "packageManager": "bun@1.4.5",
-  "workspaces": [
-    "packages/*",
-    "apps/*"
-  ],
-  "scripts": {
-    "test": "bun test",
-    "typecheck": "turbo run typecheck",
-    "lint": "oxlint --deny-warnings packages apps",
-    "build:ui": "bun run --cwd apps/admin-ui build && bun run scripts/embed-admin-ui.ts",
-    "build:binary": "bun build --compile packages/core/src/cli.ts --outfile dist/cakebase"
-  },
-  "devDependencies": {
-    "@types/bun": "^1.3.0",
-    "oxlint": "^1.0.0",
-    "turbo": "^2.5.0",
-    "typescript": "^5.8.0"
-  }
+	"name": "cakebase",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"packageManager": "bun@1.5.0",
+	"workspaces": [
+		"packages/*",
+		"apps/*",
+		"examples/*"
+	],
+	"scripts": {
+		"test": "bun test",
+		"typecheck": "bun check -b",
+		"lint": "bun lint",
+		"format": "bun fmt",
+		"format:check": "bun fmt --check",
+		"build:ui": "bun run --cwd apps/admin-ui build && bun run scripts/embed-admin-ui.ts",
+		"build:docs": "bun run apps/docs/build.ts",
+		"build:binary": "bun compile packages/core/src/cli.ts --outfile dist/cakebase"
+	},
+	"devDependencies": {
+		"@types/bun": "^1.5.0"
+	}
 }

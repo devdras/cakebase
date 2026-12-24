@@ -1,9 +1,11 @@
 # Phase 2: Auth, Storage, `Bun.Image`, Durable Workflows & Bun RPC
 
 ## Goal
+
 Production security boundary, `Bun.s3` + `Bun.Image` + ClamAV quarantine pipeline, Inngest-style durable workflows, and explicit Bun RPCs.
 
 ## Parallel Workstreams
+
 1. **Auth, RLS & Access Modes (`packages/auth`, `packages/server`):**
    - `Bun.password` (Argon2id), JWT (with `branch` claim) + rotating refresh tokens, OAuth2/OIDC, WebAuthn, TOTP, multi-tenant orgs, S2S API keys, localized email templates (trapped in branch sink on non-`main` branches).
    - Sandboxed expression RLS engine + `Idempotency-Key` middleware.
@@ -18,5 +20,6 @@ Production security boundary, `Bun.s3` + `Bun.Image` + ClamAV quarantine pipelin
    - `@cakebase/fn` (`defineRpc`, `defineWorkflow`) with Zod validation, static (compiled) + dynamic (appliance) loading, per-RPC timeouts, and typed client codegen.
 
 ## Exit Criteria
+
 - E2E test: Upload file -> quarantine -> mock `clamd` scan -> clean -> resize to WebP via `Bun.Image`.
 - E2E test: Workflow runs `step.run`, sleeps via `step.sleep`, resumes, and completes without re-running step 1.

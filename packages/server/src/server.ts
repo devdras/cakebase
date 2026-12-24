@@ -6,12 +6,7 @@ import type {
 	ProdMcpDeps,
 	PromptStore,
 } from "@cakebase/ai";
-import {
-	type AuthService,
-	evaluateRls,
-	type FetchLike,
-	type RlsContext,
-} from "@cakebase/auth";
+import { type AuthService, evaluateRls, type FetchLike, type RlsContext } from "@cakebase/auth";
 import {
 	type BranchManager,
 	type CollectionSchema,
@@ -22,11 +17,7 @@ import {
 	listRecords,
 	updateRecord,
 } from "@cakebase/db";
-import type {
-	AlertEngine,
-	LogStreamBus,
-	ObservabilityStore,
-} from "@cakebase/observability";
+import type { AlertEngine, LogStreamBus, ObservabilityStore } from "@cakebase/observability";
 import type { ProductService } from "@cakebase/product";
 import type { CakebaseQueue, WorkflowEngine } from "@cakebase/queue";
 import type { RpcRegistry } from "@cakebase/rpc";
@@ -95,7 +86,11 @@ export interface ServerAddress {
 	hostname: string;
 }
 
-function jsonResponse(data: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
+function jsonResponse(
+	data: unknown,
+	status = 200,
+	extraHeaders?: Record<string, string>,
+): Response {
 	return new Response(JSON.stringify(data), {
 		status,
 		headers: {
@@ -133,7 +128,9 @@ export class CakebaseServer {
 	private readonly branchManager: BranchManager;
 	private readonly secretsVault: SecretsVault;
 	private readonly authService?: AuthService;
-	private readonly resolveCohortBranch?: (req: Request) => Promise<string | undefined> | string | undefined;
+	private readonly resolveCohortBranch?: (
+		req: Request,
+	) => Promise<string | undefined> | string | undefined;
 	private readonly role: ServerRole;
 	private readonly port: number;
 	private readonly hostname: string;
@@ -351,9 +348,7 @@ export class CakebaseServer {
 			async (ctx) => {
 				const body = await readJsonBody(ctx.req);
 				const branch =
-					typeof body.branch === "string" && body.branch.trim()
-						? body.branch.trim()
-						: "main";
+					typeof body.branch === "string" && body.branch.trim() ? body.branch.trim() : "main";
 				const worktreePath =
 					typeof body.worktreePath === "string" && body.worktreePath.trim()
 						? body.worktreePath.trim()
@@ -392,9 +387,7 @@ export class CakebaseServer {
 						? body.worktreePath.trim()
 						: undefined;
 				const branch =
-					typeof body.branch === "string" && body.branch.trim()
-						? body.branch.trim()
-						: undefined;
+					typeof body.branch === "string" && body.branch.trim() ? body.branch.trim() : undefined;
 
 				if (worktreePath) {
 					this.daemonWorktrees.delete(worktreePath);
@@ -793,16 +786,17 @@ export class CakebaseServer {
 						requestContext,
 						state: {},
 					};
-					const handler = composeMiddlewares(this.middlewares, () => new Response(null, { status: 204 }));
+					const handler = composeMiddlewares(
+						this.middlewares,
+						() => new Response(null, { status: 204 }),
+					);
 					return await handler(routeCtx);
 				}
 
 				if (!match || !isRoleAllowed(match.route, this.role)) {
-					return jsonResponse(
-						{ error: "Not Found", requestId: requestContext.requestId },
-						404,
-						{ "x-request-id": requestContext.requestId ?? "" },
-					);
+					return jsonResponse({ error: "Not Found", requestId: requestContext.requestId }, 404, {
+						"x-request-id": requestContext.requestId ?? "",
+					});
 				}
 
 				const routeCtx = {

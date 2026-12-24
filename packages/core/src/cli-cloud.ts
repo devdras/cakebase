@@ -126,7 +126,12 @@ export async function runPullCommand(
 	}
 	const fetchImpl = opts.fetchImpl ?? globalThis.fetch.bind(globalThis);
 	const headers = buildHeaders(link);
-	const outputDir = join(resolve(cwd), ".cakebase", "pulled", sanitizeFileSegment(opts.env ?? link.env));
+	const outputDir = join(
+		resolve(cwd),
+		".cakebase",
+		"pulled",
+		sanitizeFileSegment(opts.env ?? link.env),
+	);
 	const collectionsDir = join(outputDir, "collections");
 	mkdirSync(collectionsDir, { recursive: true });
 

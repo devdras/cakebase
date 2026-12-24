@@ -11,11 +11,7 @@ export {
 	type S3LikeClient,
 	type S3LikeFile,
 } from "./adapters.ts";
-export {
-	createMockClamdServer,
-	scanWithClamAv,
-	type MockClamdServer,
-} from "./clamav.ts";
+export { createMockClamdServer, scanWithClamAv, type MockClamdServer } from "./clamav.ts";
 export {
 	DEFAULT_MAX_PIXELS,
 	DEFAULT_WIDTH_ALLOWLIST,

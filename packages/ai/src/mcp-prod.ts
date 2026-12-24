@@ -164,15 +164,12 @@ export class McpHitlManager {
 		this.workflowEngine.register<HitlWorkflowInput>({
 			name: MCP_HITL_WORKFLOW_NAME,
 			run: async (ctx, step) => {
-				const decision = await step.waitForEvent<HitlEventPayload>(
-					"mcp_hitl_approval",
-					{
-						event: MCP_HITL_EVENT_NAME,
-						timeoutMs: this.approvalTimeoutMs,
-						match: { approvalId: ctx.input.approvalId },
-						throwOnTimeout: false,
-					},
-				);
+				const decision = await step.waitForEvent<HitlEventPayload>("mcp_hitl_approval", {
+					event: MCP_HITL_EVENT_NAME,
+					timeoutMs: this.approvalTimeoutMs,
+					match: { approvalId: ctx.input.approvalId },
+					throwOnTimeout: false,
+				});
 
 				if (!decision || decision.decision !== "approved") {
 					const reason = decision?.reason ?? (decision ? "rejected" : "approval_timeout");
@@ -392,10 +389,7 @@ export class McpHitlManager {
 		return this.getApproval(conn, approvalId);
 	}
 
-	async getApproval(
-		conn: SqlExecutor,
-		approvalId: string,
-	): Promise<McpApprovalRecord | null> {
+	async getApproval(conn: SqlExecutor, approvalId: string): Promise<McpApprovalRecord | null> {
 		await this.init(conn);
 		const res = await conn.query<RawApprovalRow>(
 			`SELECT * FROM _cakebase_mcp_approvals WHERE id = ? LIMIT 1`,
@@ -498,16 +492,11 @@ export async function createProdMcpServer(
 						offset: offset ?? 0,
 					});
 					const filtered = col.rls?.read
-						? rows.filter((row) =>
-								evaluateRls(col.rls!.read!, { auth: rlsAuth, row }),
-							)
+						? rows.filter((row) => evaluateRls(col.rls!.read!, { auth: rlsAuth, row }))
 						: rows;
 					return jsonToolResult({ collection: col.name, items: filtered });
 				} catch (err) {
-					return jsonToolResult(
-						{ error: err instanceof Error ? err.message : String(err) },
-						true,
-					);
+					return jsonToolResult({ error: err instanceof Error ? err.message : String(err) }, true);
 				}
 			},
 		);
@@ -532,10 +521,7 @@ export async function createProdMcpServer(
 					}
 					return jsonToolResult({ collection: col.name, item: row });
 				} catch (err) {
-					return jsonToolResult(
-						{ error: err instanceof Error ? err.message : String(err) },
-						true,
-					);
+					return jsonToolResult({ error: err instanceof Error ? err.message : String(err) }, true);
 				}
 			},
 		);
@@ -561,10 +547,7 @@ export async function createProdMcpServer(
 					const created = await insertRecord(conn, col.name, principal.tenantId, data);
 					return jsonToolResult({ collection: col.name, item: created });
 				} catch (err) {
-					return jsonToolResult(
-						{ error: err instanceof Error ? err.message : String(err) },
-						true,
-					);
+					return jsonToolResult({ error: err instanceof Error ? err.message : String(err) }, true);
 				}
 			},
 		);
@@ -621,10 +604,7 @@ export async function createProdMcpServer(
 					});
 					return jsonToolResult({ ok: true, risk: rpc.risk, result });
 				} catch (err) {
-					return jsonToolResult(
-						{ error: err instanceof Error ? err.message : String(err) },
-						true,
-					);
+					return jsonToolResult({ error: err instanceof Error ? err.message : String(err) }, true);
 				}
 			},
 		);
@@ -652,7 +632,7 @@ export async function handleProdMcpHttp(
 	}
 
 	const conn = await deps.branchManager.getConnection(expectedBranch);
-	let principal: AuthenticatedPrincipal | null = null;
+	let principal: AuthenticatedPrincipal | null;
 	try {
 		principal = await deps.authService.authenticateRequest(conn, req, expectedBranch);
 	} catch {

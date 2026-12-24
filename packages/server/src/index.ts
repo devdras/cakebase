@@ -4,11 +4,7 @@ export {
 	runWithContext,
 	type ResolveRequestContextOptions,
 } from "./context.ts";
-export {
-	ADMIN_ASSETS,
-	serveAdminAsset,
-	type AdminAssetEntry,
-} from "./admin-assets.ts";
+export { ADMIN_ASSETS, serveAdminAsset, type AdminAssetEntry } from "./admin-assets.ts";
 export {
 	composeMiddlewares,
 	isRoleAllowed,
@@ -21,11 +17,7 @@ export {
 	type RouteOptions,
 	type ServerRole,
 } from "./router.ts";
-export {
-	CakebaseServer,
-	type CakebaseServerDeps,
-	type ServerAddress,
-} from "./server.ts";
+export { CakebaseServer, type CakebaseServerDeps, type ServerAddress } from "./server.ts";
 export {
 	createSecurityMiddleware,
 	verifyTurnstileToken,

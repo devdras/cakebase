@@ -201,10 +201,34 @@ describe("ObservabilityStore, time-series, dashboards & cold archive", () => {
 		store.ingestOtlpLogs(
 			db,
 			[
-				{ level: "info", message: "ok", statusCode: 200, tsMs: start, attributes: { durationMs: 20, route: "/a" } },
-				{ level: "info", message: "ok", statusCode: 200, tsMs: start + 10_000, attributes: { durationMs: 50, route: "/a" } },
-				{ level: "error", message: "boom", statusCode: 500, tsMs: start + 65_000, attributes: { durationMs: 200, route: "/b" } },
-				{ level: "error", message: "fail", statusCode: 503, tsMs: start + 68_000, attributes: { durationMs: 500, route: "/a" } },
+				{
+					level: "info",
+					message: "ok",
+					statusCode: 200,
+					tsMs: start,
+					attributes: { durationMs: 20, route: "/a" },
+				},
+				{
+					level: "info",
+					message: "ok",
+					statusCode: 200,
+					tsMs: start + 10_000,
+					attributes: { durationMs: 50, route: "/a" },
+				},
+				{
+					level: "error",
+					message: "boom",
+					statusCode: 500,
+					tsMs: start + 65_000,
+					attributes: { durationMs: 200, route: "/b" },
+				},
+				{
+					level: "error",
+					message: "fail",
+					statusCode: 503,
+					tsMs: start + 68_000,
+					attributes: { durationMs: 500, route: "/a" },
+				},
 			],
 			{ branch: "main", tenantId: "t1" },
 		);

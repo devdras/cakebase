@@ -97,11 +97,7 @@ export interface CakebaseServerClient {
 		getBundle<T = Record<string, string>>(locale: string, namespace: string): Promise<T>;
 	};
 	auth: {
-		login<T = unknown>(input: {
-			email: string;
-			password: string;
-			totpCode?: string;
-		}): Promise<T>;
+		login<T = unknown>(input: { email: string; password: string; totpCode?: string }): Promise<T>;
 		register<T = unknown>(input: {
 			email: string;
 			password: string;
@@ -113,11 +109,7 @@ export interface CakebaseServerClient {
 	};
 	secrets: {
 		list<T = { secrets: SecretMetadata[] }>(opts?: { scope?: string }): Promise<T>;
-		set<T = unknown>(input: {
-			key: string;
-			value: string;
-			scope?: string;
-		}): Promise<T>;
+		set<T = unknown>(input: { key: string; value: string; scope?: string }): Promise<T>;
 		delete<T = unknown>(key: string): Promise<T>;
 		rotate<T = unknown>(input?: { key?: string; newKeyVersion?: number }): Promise<T>;
 	};
@@ -204,12 +196,9 @@ export function createServerClient(opts: CakebaseServerClientOptions): CakebaseS
 		});
 		const body = await parseResponseBody(res);
 		if (!res.ok) {
-			const errObj =
-				body && typeof body === "object" ? (body as CakebaseHttpErrorBody) : undefined;
+			const errObj = body && typeof body === "object" ? (body as CakebaseHttpErrorBody) : undefined;
 			const message =
-				errObj?.error ??
-				errObj?.message ??
-				`Cakebase request failed (${res.status}) for ${path}`;
+				errObj?.error ?? errObj?.message ?? `Cakebase request failed (${res.status}) for ${path}`;
 			throw new CakebaseClientError(
 				message,
 				res.status,
@@ -268,11 +257,7 @@ export function createServerClient(opts: CakebaseServerClientOptions): CakebaseS
 				collection: string,
 				data: Record<string, unknown>,
 			): Promise<T> {
-				return jsonRequest<T>(
-					"POST",
-					`/v1/collections/${encodeURIComponent(collection)}`,
-					data,
-				);
+				return jsonRequest<T>("POST", `/v1/collections/${encodeURIComponent(collection)}`, data);
 			},
 			update<T = Record<string, unknown>>(
 				collection: string,
@@ -293,17 +278,10 @@ export function createServerClient(opts: CakebaseServerClientOptions): CakebaseS
 			},
 		},
 		rpc<TInput = unknown, TOutput = unknown>(name: string, input?: TInput): Promise<TOutput> {
-			return jsonRequest<TOutput>(
-				"POST",
-				`/v1/rpc/${encodeURIComponent(name)}`,
-				input ?? {},
-			);
+			return jsonRequest<TOutput>("POST", `/v1/rpc/${encodeURIComponent(name)}`, input ?? {});
 		},
 		workflows: {
-			trigger<TInput = unknown, TOutput = unknown>(
-				name: string,
-				input?: TInput,
-			): Promise<TOutput> {
+			trigger<TInput = unknown, TOutput = unknown>(name: string, input?: TInput): Promise<TOutput> {
 				return jsonRequest<TOutput>(
 					"POST",
 					`/v1/workflows/${encodeURIComponent(name)}/trigger`,
@@ -323,11 +301,9 @@ export function createServerClient(opts: CakebaseServerClientOptions): CakebaseS
 		},
 		flags: {
 			evaluate<T = unknown>(key: string, context: FlagEvaluationContext = {}): Promise<T> {
-				return jsonRequest<T>(
-					"POST",
-					`/ofrep/v1/evaluate/flags/${encodeURIComponent(key)}`,
-					{ context },
-				);
+				return jsonRequest<T>("POST", `/ofrep/v1/evaluate/flags/${encodeURIComponent(key)}`, {
+					context,
+				});
 			},
 			evaluateAll<T = unknown>(context: FlagEvaluationContext = {}): Promise<T> {
 				return jsonRequest<T>("POST", "/ofrep/v1/evaluate/flags", { context });
@@ -364,9 +340,7 @@ export function createServerClient(opts: CakebaseServerClientOptions): CakebaseS
 		},
 		secrets: {
 			list<T = { secrets: SecretMetadata[] }>(listOpts?: { scope?: string }): Promise<T> {
-				const qs = listOpts?.scope
-					? `?scope=${encodeURIComponent(listOpts.scope)}`
-					: "";
+				const qs = listOpts?.scope ? `?scope=${encodeURIComponent(listOpts.scope)}` : "";
 				return request<T>(`/_admin/api/secrets${qs}`, { method: "GET" });
 			},
 			set<T = unknown>(input: { key: string; value: string; scope?: string }): Promise<T> {

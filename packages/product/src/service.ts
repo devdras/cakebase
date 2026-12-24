@@ -66,10 +66,7 @@ export class ProductService {
 		return setFlag(conn, input, this.invalidationBus);
 	}
 
-	setBranchFlagOverride(
-		conn: SqlExecutor,
-		input: SetBranchOverrideInput,
-	): Promise<FlagOverride> {
+	setBranchFlagOverride(conn: SqlExecutor, input: SetBranchOverrideInput): Promise<FlagOverride> {
 		return setBranchFlagOverride(conn, input, this.invalidationBus);
 	}
 
@@ -77,12 +74,7 @@ export class ProductService {
 		return listFlags(conn, tenantId, branch);
 	}
 
-	deleteFlag(
-		conn: SqlExecutor,
-		tenantId: string,
-		key: string,
-		branch?: string,
-	): Promise<boolean> {
+	deleteFlag(conn: SqlExecutor, tenantId: string, key: string, branch?: string): Promise<boolean> {
 		return deleteFlag(conn, tenantId, key, branch, this.invalidationBus);
 	}
 
@@ -215,12 +207,7 @@ export class ProductService {
 		return listTours(conn, tenantId, branch);
 	}
 
-	deleteTour(
-		conn: SqlExecutor,
-		tenantId: string,
-		branch: string,
-		id: string,
-	): Promise<boolean> {
+	deleteTour(conn: SqlExecutor, tenantId: string, branch: string, id: string): Promise<boolean> {
 		return deleteTour(conn, tenantId, branch, id);
 	}
 

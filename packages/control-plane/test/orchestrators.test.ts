@@ -47,9 +47,7 @@ describe("FlyMachinesAdapter", () => {
 		expect(result.activeMachineId).toBe("mach-green-1");
 		expect(result.destroyedMachineId).toBe("mach-blue-0");
 		expect(switchedTo).toEqual(["mach-green-1"]);
-		expect(calls.some((c) => c.method === "DELETE" && c.url.includes("mach-blue-0"))).toBe(
-			true,
-		);
+		expect(calls.some((c) => c.method === "DELETE" && c.url.includes("mach-blue-0"))).toBe(true);
 	});
 
 	test("blueGreenDeploy destroys failed green machine and keeps blue on /readyz failure", async () => {

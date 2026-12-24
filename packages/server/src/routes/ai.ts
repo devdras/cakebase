@@ -66,9 +66,7 @@ export function registerAiRoutes(router: Router, deps: AiRouteDeps): void {
 			}
 
 			const branch =
-				typeof body.branch === "string" && body.branch
-					? body.branch
-					: ctx.requestContext.branch;
+				typeof body.branch === "string" && body.branch ? body.branch : ctx.requestContext.branch;
 			const tenantId =
 				typeof body.tenantId === "string" && body.tenantId
 					? body.tenantId
@@ -80,11 +78,8 @@ export function registerAiRoutes(router: Router, deps: AiRouteDeps): void {
 					tenantId,
 					branch,
 					prompt: typeof body.prompt === "string" ? body.prompt : undefined,
-					promptVersion:
-						typeof body.promptVersion === "number" ? body.promptVersion : undefined,
-					messages: Array.isArray(body.messages)
-						? (body.messages as AiMessage[])
-						: undefined,
+					promptVersion: typeof body.promptVersion === "number" ? body.promptVersion : undefined,
+					messages: Array.isArray(body.messages) ? (body.messages as AiMessage[]) : undefined,
 					providers: Array.isArray(body.providers)
 						? (body.providers as AiProviderName[])
 						: undefined,
@@ -163,17 +158,13 @@ export function registerAiRoutes(router: Router, deps: AiRouteDeps): void {
 			}
 
 			const branch =
-				typeof body.branch === "string" && body.branch
-					? body.branch
-					: ctx.requestContext.branch;
+				typeof body.branch === "string" && body.branch ? body.branch : ctx.requestContext.branch;
 			const conn = await deps.branchManager.getConnection(branch);
 			const saved = await deps.prompts.savePrompt(conn, {
 				name: body.name,
 				branch,
 				template: body.template,
-				variables: Array.isArray(body.variables)
-					? body.variables.map(String)
-					: undefined,
+				variables: Array.isArray(body.variables) ? body.variables.map(String) : undefined,
 				modelHint: typeof body.modelHint === "string" ? body.modelHint : null,
 				version: typeof body.version === "number" ? body.version : undefined,
 			});
@@ -198,12 +189,7 @@ export function registerAiRoutes(router: Router, deps: AiRouteDeps): void {
 			method,
 			"/_mcp/v1",
 			async (ctx) =>
-				handleProdMcpHttp(
-					ctx.req,
-					deps.prodMcpDeps,
-					deps.mcpConfig,
-					ctx.requestContext.branch,
-				),
+				handleProdMcpHttp(ctx.req, deps.prodMcpDeps, deps.mcpConfig, ctx.requestContext.branch),
 			{ roles: ["all", "api", "admin"], tag: "mcp-prod" },
 		);
 	}
@@ -242,9 +228,7 @@ export function registerAiRoutes(router: Router, deps: AiRouteDeps): void {
 					? body.tenantId
 					: ctx.requestContext.tenantId;
 			const branch =
-				typeof body.branch === "string" && body.branch
-					? body.branch
-					: ctx.requestContext.branch;
+				typeof body.branch === "string" && body.branch ? body.branch : ctx.requestContext.branch;
 
 			if (typeof body.maxTokens !== "number" || !Number.isFinite(body.maxTokens)) {
 				return jsonResponse({ error: "Field 'maxTokens' must be a number" }, 400);
@@ -301,20 +285,18 @@ export function registerAiRoutes(router: Router, deps: AiRouteDeps): void {
 		"POST",
 		"/_admin/api/mcp/approvals/:id/approve",
 		async (ctx) => {
-			let body: Record<string, unknown> = {};
+			let body: Record<string, unknown>;
 			try {
 				body = await readJsonObject(ctx.req);
 			} catch {
 				body = {};
 			}
 			const branch =
-				typeof body.branch === "string" && body.branch
-					? body.branch
-					: ctx.requestContext.branch;
+				typeof body.branch === "string" && body.branch ? body.branch : ctx.requestContext.branch;
 			const approverId =
 				typeof body.approverId === "string" && body.approverId
 					? body.approverId
-					: ctx.requestContext.actorId ?? "admin";
+					: (ctx.requestContext.actorId ?? "admin");
 			const conn = await deps.branchManager.getConnection(branch);
 			const approval = await deps.hitlManager.approveRequest(conn, ctx.params.id, approverId);
 			if (!approval) {
@@ -330,20 +312,18 @@ export function registerAiRoutes(router: Router, deps: AiRouteDeps): void {
 		"POST",
 		"/_admin/api/mcp/approvals/:id/reject",
 		async (ctx) => {
-			let body: Record<string, unknown> = {};
+			let body: Record<string, unknown>;
 			try {
 				body = await readJsonObject(ctx.req);
 			} catch {
 				body = {};
 			}
 			const branch =
-				typeof body.branch === "string" && body.branch
-					? body.branch
-					: ctx.requestContext.branch;
+				typeof body.branch === "string" && body.branch ? body.branch : ctx.requestContext.branch;
 			const approverId =
 				typeof body.approverId === "string" && body.approverId
 					? body.approverId
-					: ctx.requestContext.actorId ?? "admin";
+					: (ctx.requestContext.actorId ?? "admin");
 			const reason = typeof body.reason === "string" ? body.reason : undefined;
 			const conn = await deps.branchManager.getConnection(branch);
 			const approval = await deps.hitlManager.rejectRequest(

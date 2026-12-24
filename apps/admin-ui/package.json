@@ -1,18 +1,18 @@
 {
-  "name": "@cakebase/admin-ui",
-  "private": true,
-  "version": "0.1.0",
-  "type": "module",
-  "scripts": {
-    "build": "vite build",
-    "typecheck": "tsc -p tsconfig.json"
-  },
-  "dependencies": {
-    "solid-js": "^1.9.5",
-    "uplot": "^1.6.32"
-  },
-  "devDependencies": {
-    "vite": "^6.2.0",
-    "vite-plugin-solid": "^2.11.0"
-  }
+	"name": "@cakebase/admin-ui",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"scripts": {
+		"build": "vite build",
+		"typecheck": "bun check -p tsconfig.json"
+	},
+	"dependencies": {
+		"solid-js": "^1.9.5",
+		"uplot": "^1.6.32"
+	},
+	"devDependencies": {
+		"vite": "^6.2.0",
+		"vite-plugin-solid": "^2.11.0"
+	}
 }

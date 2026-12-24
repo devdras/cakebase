@@ -1,9 +1,11 @@
 # Phase 4: Embedded Admin UI, Isomorphic SDK, Worktree CLI & Cloud
 
 ## Goal
+
 Embedded Admin SPA with `uPlot` dashboards, universal framework SDK + worktree daemon, and Managed Cloud Control Plane.
 
 ## Parallel Workstreams
+
 1. **Embedded Admin UI (`apps/admin-ui`):**
    - Svelte 5 or SolidJS SPA bundled directly into the `bun build --compile` binary at `/_admin`.
    - Views: Branch switcher, Collections, Auth/Orgs, Queues/Workflows/DLQ, Storage, Secrets Vault, SSE Log Viewer, Flags, Tours, i18n, and custom `uPlot` Dashboards (5 core panel types).
@@ -17,5 +19,6 @@ Embedded Admin SPA with `uPlot` dashboards, universal framework SDK + worktree d
    - Orchestrator adapters: Fly Machines (`sit`/`uat`/`preprod`/`prod`), Fly Sprites (ephemeral PR previews + idle hibernation), and Kubernetes/BYOC (`docker-compose.yml` + Helm).
 
 ## Exit Criteria
+
 - Two Git worktrees run `cakebase dev` simultaneously against one daemon with isolated DBs and zero port conflicts.
 - Single compiled binary serves the embedded Admin UI with live SSE logs and a `uPlot` dashboard.

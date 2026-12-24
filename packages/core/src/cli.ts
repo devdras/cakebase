@@ -124,9 +124,7 @@ async function main(): Promise<void> {
 	if (command === "serve") {
 		const instance = await createCakebase(commonOpts);
 		const addr = await instance.start();
-		process.stdout.write(
-			`cakebase (${instance.config.role ?? "all"}) listening on ${addr.url}\n`,
-		);
+		process.stdout.write(`cakebase (${instance.config.role ?? "all"}) listening on ${addr.url}\n`);
 
 		let shuttingDown = false;
 		const shutdown = async (signal: string) => {
@@ -176,7 +174,9 @@ async function main(): Promise<void> {
 		const env = getStringFlag(flags, "env") ?? positionals[1];
 		const url = getStringFlag(flags, "url");
 		if (!env || !url) {
-			throw new Error("Usage: cakebase link --env <env> --url <url> [--token=<token>] [--branch=main]");
+			throw new Error(
+				"Usage: cakebase link --env <env> --url <url> [--token=<token>] [--branch=main]",
+			);
 		}
 		const result = runLinkCommand(process.cwd(), {
 			env,
@@ -315,9 +315,15 @@ async function main(): Promise<void> {
 					case "delete": {
 						const key = positionals[2];
 						if (!key) {
-							throw new Error("Usage: cakebase secrets delete <key> [--branch=main] [--project=default]");
+							throw new Error(
+								"Usage: cakebase secrets delete <key> [--branch=main] [--project=default]",
+							);
 						}
-						const deleted = await instance.secrets.deleteSecret({ key, branch, projectId: project });
+						const deleted = await instance.secrets.deleteSecret({
+							key,
+							branch,
+							projectId: project,
+						});
 						printJson({ deleted, key, branch, projectId: project });
 						break;
 					}

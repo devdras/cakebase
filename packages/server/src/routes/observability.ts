@@ -292,9 +292,13 @@ export function registerObservabilityRoutes(router: Router, deps: ObservabilityR
 				);
 			}
 			const name = typeof body.name === "string" ? body.name.trim() : "";
-			const kind = body.kind === "scheduled_sql" ? "scheduled_sql" : body.kind === "stream" ? "stream" : null;
+			const kind =
+				body.kind === "scheduled_sql" ? "scheduled_sql" : body.kind === "stream" ? "stream" : null;
 			if (!name || !kind || !body.action || typeof body.action !== "object") {
-				return jsonResponse({ error: "name, kind (stream|scheduled_sql), and action are required" }, 400);
+				return jsonResponse(
+					{ error: "name, kind (stream|scheduled_sql), and action are required" },
+					400,
+				);
 			}
 			const branch =
 				typeof body.branch === "string" && body.branch.trim()

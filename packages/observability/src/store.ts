@@ -309,7 +309,10 @@ function normalizeLevel(severityText: unknown, severityNumber: unknown): string 
 	return "info";
 }
 
-function extractStatusCode(rec: Record<string, unknown>, attrs: Record<string, unknown>): number | null {
+function extractStatusCode(
+	rec: Record<string, unknown>,
+	attrs: Record<string, unknown>,
+): number | null {
 	const candidates = [
 		rec.statusCode,
 		rec.status_code,
@@ -558,7 +561,8 @@ export class ObservabilityStore {
 					: 0;
 			if (!durationMs && item.startTimeUnixNano && item.endTimeUnixNano) {
 				try {
-					const diffNs = BigInt(String(item.endTimeUnixNano)) - BigInt(String(item.startTimeUnixNano));
+					const diffNs =
+						BigInt(String(item.endTimeUnixNano)) - BigInt(String(item.startTimeUnixNano));
 					if (diffNs > 0n) {
 						durationMs = Number(diffNs) / 1_000_000;
 					}
@@ -639,7 +643,10 @@ export class ObservabilityStore {
 								...resourceAttrs,
 								...otlpAttributesToRecord(spObj.attributes),
 							};
-							pushSpan({ ...spObj, service: defaultService, attributes: mergedAttrs }, defaultService);
+							pushSpan(
+								{ ...spObj, service: defaultService, attributes: mergedAttrs },
+								defaultService,
+							);
 						}
 					}
 				}
@@ -713,9 +720,7 @@ export class ObservabilityStore {
 					...(typeof item.stack === "string" ? { stack: item.stack } : {}),
 				},
 				tsMs:
-					typeof item.tsMs === "number" && Number.isFinite(item.tsMs)
-						? Math.floor(item.tsMs)
-						: now,
+					typeof item.tsMs === "number" && Number.isFinite(item.tsMs) ? Math.floor(item.tsMs) : now,
 			};
 			this.insertLogEntry(db, entry);
 			entries.push(entry);
@@ -852,7 +857,10 @@ export class ObservabilityStore {
 
 		const bucketStart = Math.floor(sinceMs / bucketMs) * bucketMs;
 		const bucketEnd = Math.floor(untilMs / bucketMs) * bucketMs;
-		const bucketMap = new Map<number, { total: number; errors: number; status5xx: number; latencies: number[] }>();
+		const bucketMap = new Map<
+			number,
+			{ total: number; errors: number; status5xx: number; latencies: number[] }
+		>();
 		for (let t = bucketStart; t <= bucketEnd; t += bucketMs) {
 			bucketMap.set(t, { total: 0, errors: 0, status5xx: 0, latencies: [] });
 		}
@@ -869,7 +877,10 @@ export class ObservabilityStore {
 				bucket = { total: 0, errors: 0, status5xx: 0, latencies: [] };
 				bucketMap.set(bucketKey, bucket);
 			}
-			const isErr = row.level === "error" || row.level === "fatal" || (row.statusCode !== null && row.statusCode >= 500);
+			const isErr =
+				row.level === "error" ||
+				row.level === "fatal" ||
+				(row.statusCode !== null && row.statusCode >= 500);
 			const is5xx = row.statusCode !== null && row.statusCode >= 500;
 			total += 1;
 			bucket.total += 1;
@@ -886,10 +897,7 @@ export class ObservabilityStore {
 				bucket.latencies.push(dur);
 			}
 			const labelRaw =
-				row.attributes["http.route"] ??
-				row.attributes.route ??
-				row.attributes.path ??
-				row.service;
+				row.attributes["http.route"] ?? row.attributes.route ?? row.attributes.path ?? row.service;
 			const label = typeof labelRaw === "string" && labelRaw.trim() ? labelRaw : row.service;
 			const stat = routeStats.get(label) ?? { count: 0, errors: 0 };
 			stat.count += 1;
@@ -1001,7 +1009,10 @@ export class ObservabilityStore {
 		let sql = "SELECT * FROM _cakebase_dashboards";
 		if (where.length > 0) sql += ` WHERE ${where.join(" AND ")}`;
 		sql += " ORDER BY updated_at DESC";
-		return db.query<DashboardRow, string[]>(sql).all(...params).map(mapDashboardRow);
+		return db
+			.query<DashboardRow, string[]>(sql)
+			.all(...params)
+			.map(mapDashboardRow);
 	}
 
 	deleteDashboard(

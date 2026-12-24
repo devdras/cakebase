@@ -14,10 +14,7 @@ export interface AiProviderConfig {
 	defaultModel?: string;
 }
 
-export type FetchLike = (
-	input: string | URL | Request,
-	init?: RequestInit,
-) => Promise<Response>;
+export type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
 export interface AiGatewayOptions {
 	providers?: Partial<Record<AiProviderName, AiProviderConfig>>;
@@ -277,12 +274,7 @@ export class AiGateway {
 			branch,
 		});
 		if (usage.maxTokens !== null && usage.tokensUsed >= usage.maxTokens) {
-			throw new BudgetExceededError(
-				input.tenantId,
-				branch,
-				usage.tokensUsed,
-				usage.maxTokens,
-			);
+			throw new BudgetExceededError(input.tenantId, branch, usage.tokensUsed, usage.maxTokens);
 		}
 
 		// 2. Resolve optional versioned prompt template
@@ -314,9 +306,7 @@ export class AiGateway {
 
 		// 3. Try providers in order with automatic fallback
 		const providerOrder =
-			input.providers && input.providers.length > 0
-				? input.providers
-				: this.defaultProviders;
+			input.providers && input.providers.length > 0 ? input.providers : this.defaultProviders;
 
 		const attemptedProviders: AiProviderName[] = [];
 		const errors: Record<string, string> = {};
@@ -329,13 +319,7 @@ export class AiGateway {
 				input.model ?? modelHint ?? config.defaultModel ?? DEFAULT_PROVIDER_MODELS[provider];
 
 			try {
-				const result = await this.callProvider(
-					provider,
-					config,
-					model,
-					messages,
-					input.maxTokens,
-				);
+				const result = await this.callProvider(provider, config, model, messages, input.maxTokens);
 				const latencyMs = Math.max(0, Date.now() - startMs);
 
 				await conn.execute(
@@ -434,9 +418,7 @@ export class AiGateway {
 					role: m.role === "assistant" ? "model" : "user",
 					parts: [{ text: m.content }],
 				})),
-				...(maxTokens !== undefined
-					? { generationConfig: { maxOutputTokens: maxTokens } }
-					: {}),
+				...(maxTokens !== undefined ? { generationConfig: { maxOutputTokens: maxTokens } } : {}),
 			};
 		}
 
@@ -448,10 +430,7 @@ export class AiGateway {
 				body: JSON.stringify(body),
 			});
 		} catch (err) {
-			throw new ProviderRequestError(
-				err instanceof Error ? err.message : "Network error",
-				true,
-			);
+			throw new ProviderRequestError(err instanceof Error ? err.message : "Network error", true);
 		}
 
 		if (!res.ok) {
@@ -476,8 +455,7 @@ export class AiGateway {
 			const choices = data.choices as Array<{ message?: { content?: string } }> | undefined;
 			const text = choices?.[0]?.message?.content ?? "";
 			const usage = data.usage as
-				| { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
-				| undefined;
+				{ prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } | undefined;
 			const promptTokens = usage?.prompt_tokens ?? estimateMessagesTokens(messages);
 			const completionTokens = usage?.completion_tokens ?? estimateTokens(text);
 			const totalTokens = usage?.total_tokens ?? promptTokens + completionTokens;
@@ -488,9 +466,7 @@ export class AiGateway {
 		if (provider === "claude") {
 			const content = data.content as Array<{ text?: string }> | undefined;
 			const text = content?.[0]?.text ?? "";
-			const usage = data.usage as
-				| { input_tokens?: number; output_tokens?: number }
-				| undefined;
+			const usage = data.usage as { input_tokens?: number; output_tokens?: number } | undefined;
 			const promptTokens = usage?.input_tokens ?? estimateMessagesTokens(messages);
 			const completionTokens = usage?.output_tokens ?? estimateTokens(text);
 			const model = typeof data.model === "string" ? data.model : fallbackModel;
@@ -505,8 +481,7 @@ export class AiGateway {
 
 		// gemini
 		const candidates = data.candidates as
-			| Array<{ content?: { parts?: Array<{ text?: string }> } }>
-			| undefined;
+			Array<{ content?: { parts?: Array<{ text?: string }> } }> | undefined;
 		const text = candidates?.[0]?.content?.parts?.[0]?.text ?? "";
 		const usage = data.usageMetadata as
 			| { promptTokenCount?: number; candidatesTokenCount?: number; totalTokenCount?: number }

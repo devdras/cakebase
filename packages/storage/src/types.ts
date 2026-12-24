@@ -18,7 +18,13 @@ export interface StorageObjectMeta {
 
 export interface StorageAdapter {
 	readonly kind: "local" | "s3";
-	put(branch: string, bucket: string, path: string, bytes: Uint8Array, contentType?: string): Promise<string>;
+	put(
+		branch: string,
+		bucket: string,
+		path: string,
+		bytes: Uint8Array,
+		contentType?: string,
+	): Promise<string>;
 	get(branch: string, bucket: string, path: string): Promise<Uint8Array | null>;
 	delete(branch: string, bucket: string, path: string): Promise<void>;
 	exists(branch: string, bucket: string, path: string): Promise<boolean>;
@@ -100,7 +106,11 @@ export class MimeValidationError extends Error {
 	readonly detectedMime: string | null;
 	readonly declaredMime: string | null;
 
-	constructor(message: string, detectedMime: string | null = null, declaredMime: string | null = null) {
+	constructor(
+		message: string,
+		detectedMime: string | null = null,
+		declaredMime: string | null = null,
+	) {
 		super(message);
 		this.name = "MimeValidationError";
 		this.detectedMime = detectedMime;

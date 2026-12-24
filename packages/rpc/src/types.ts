@@ -66,10 +66,7 @@ export interface RpcWorkflowRunContext<TInput = unknown> {
 	input: TInput;
 }
 
-export interface RpcWorkflowDefinition<
-	TInput = unknown,
-	TOutput = unknown,
-> {
+export interface RpcWorkflowDefinition<TInput = unknown, TOutput = unknown> {
 	readonly __kind: "cakebase-workflow";
 	name: string;
 	description?: string;
@@ -80,10 +77,7 @@ export interface RpcWorkflowDefinition<
 	run(ctx: RpcWorkflowRunContext<TInput>, step: RpcStepContext): Promise<TOutput>;
 }
 
-export interface DefineWorkflowOptions<
-	TInput = unknown,
-	TOutput = unknown,
-> {
+export interface DefineWorkflowOptions<TInput = unknown, TOutput = unknown> {
 	name: string;
 	description?: string;
 	input?: z.ZodTypeAny;
@@ -117,7 +111,9 @@ export class RpcValidationError extends Error {
 	readonly issues: z.ZodIssue[];
 
 	constructor(phase: "input" | "output", rpcName: string, issues: z.ZodIssue[]) {
-		super(`RPC '${rpcName}' ${phase} validation failed: ${issues.map((i) => i.message).join("; ")}`);
+		super(
+			`RPC '${rpcName}' ${phase} validation failed: ${issues.map((i) => i.message).join("; ")}`,
+		);
 		this.name = "RpcValidationError";
 		this.phase = phase;
 		this.issues = issues;
