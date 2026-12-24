@@ -52,5 +52,5 @@ Running `cakebase dev` in separate Git worktrees shares one lightweight daemon, 
 
 Cakebase separates schema evolution into two predictable tracks:
 
-1. **Declarative schemas (`collections/*.toml` / `.json`)** — Validated via `parseCollectionSchema()` and applied idempotently with pre-migration backups (`VACUUM INTO`) and lock files.
+1. **Admin UI & declarative schemas** — Create collections visually in `/_admin` (stored per-branch in `_cakebase_collections`) or declaratively in `collections/*.toml` / `.json` (validated via `parseCollectionSchema()` and applied idempotently with pre-migration `VACUUM INTO` backups and lock files).
 2. **Dry-run & promotion** — Preview plans safely with `cakebase migrate --dry-run --branch=main` and promote diffs across environments with `cakebase promote` (see [Local to Hosted](/docs/local-to-hosted)).

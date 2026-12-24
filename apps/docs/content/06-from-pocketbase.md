@@ -14,7 +14,7 @@ Cakebase keeps PocketBase's single-binary simplicity and SSE realtime while addi
 | ------------------------------------ | ------------------------------------------------------------ |
 | Single `pb_data/data.db`             | 3-file WAL SQLite: `app.db`, `queue.db`, `logs.db`           |
 | Admin UI (`/_/`)                     | Embedded Admin UI (`/_admin`)                                |
-| Collection rules (`@request.auth.*`) | Declarative AST RLS in `collections/*.toml`                  |
+| Collection rules (`@request.auth.*`) | Admin UI (`/_admin`) or `collections/*.toml` (AST RLS)       |
 | `onRecordBeforeCreate` JS/Go hooks   | Explicit `defineRpc()` or `defineWorkflow()` (zero DB hooks) |
 | SSE `/api/realtime`                  | SSE `/v1/realtime/collections/:name` + WS `/ws/realtime`     |
 | `pb_data/storage`                    | Local FS or S3/R2 + ClamAV quarantine + `Bun.Image`          |

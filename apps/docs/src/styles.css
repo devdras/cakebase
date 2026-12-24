@@ -669,6 +669,85 @@ pre {
 	color: var(--text);
 }
 
+/* Doc Tabs (e.g. Admin UI vs Config (TOML)) */
+.doc-tabs {
+	margin: 18px 0 24px;
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	background: var(--bg-elev);
+	overflow: hidden;
+}
+
+.doc-tabs-bar {
+	display: flex;
+	flex-wrap: wrap;
+	border-bottom: 1px solid var(--border);
+	background: var(--bg);
+}
+
+.doc-tab-btn {
+	padding: 10px 16px;
+	border: none;
+	border-bottom: 2px solid transparent;
+	background: transparent;
+	color: var(--text-muted);
+	font-family: inherit;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+	transition:
+		color 0.12s,
+		border-color 0.12s,
+		background 0.12s;
+}
+
+.doc-tab-btn:hover {
+	color: var(--text);
+	background: var(--bg-hover);
+}
+
+.doc-tab-btn.active {
+	color: var(--accent-text);
+	border-bottom-color: var(--accent);
+	background: var(--bg-elev);
+}
+
+.doc-tab-panel {
+	padding: 18px;
+}
+
+.doc-tab-panel[hidden] {
+	display: none;
+}
+
+.doc-tab-panel > :first-child {
+	margin-top: 0;
+}
+
+.doc-tab-panel > :last-child {
+	margin-bottom: 0;
+}
+
+/* Crisp PocketBase-style doc screenshots */
+.markdown-body img {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	margin: 14px 0 8px;
+	border-radius: var(--radius);
+	border: 1px solid var(--border-strong);
+	box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+	background: #0b1120;
+}
+
+.markdown-body img + em,
+.doc-caption {
+	display: block;
+	font-size: 12.5px;
+	color: var(--text-faint);
+	margin: -2px 0 18px;
+}
+
 /* Env Config Tabs Widget */
 .env-widget {
 	margin: 20px 0 26px;

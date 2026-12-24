@@ -188,6 +188,50 @@ function enhanceCodeBlocks(root: HTMLElement): void {
 	}
 }
 
+function mountDocTabs(root: HTMLElement): void {
+	const containers = root.querySelectorAll<HTMLElement>("[data-tabs]");
+	for (const container of containers) {
+		const panels = Array.from(container.children).filter(
+			(el): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute("data-tab"),
+		);
+		if (panels.length === 0) continue;
+
+		container.classList.add("doc-tabs");
+		const tabList = document.createElement("div");
+		tabList.className = "doc-tabs-bar";
+		tabList.setAttribute("role", "tablist");
+
+		const buttons: HTMLButtonElement[] = [];
+
+		const activate = (index: number) => {
+			for (let i = 0; i < panels.length; i++) {
+				const isActive = i === index;
+				panels[i].hidden = !isActive;
+				buttons[i].classList.toggle("active", isActive);
+				buttons[i].setAttribute("aria-selected", String(isActive));
+			}
+		};
+
+		panels.forEach((panel, index) => {
+			const label = panel.getAttribute("data-tab") ?? `Tab ${index + 1}`;
+			panel.classList.add("doc-tab-panel");
+			panel.setAttribute("role", "tabpanel");
+
+			const btn = document.createElement("button");
+			btn.type = "button";
+			btn.className = "doc-tab-btn";
+			btn.setAttribute("role", "tab");
+			btn.textContent = label;
+			btn.addEventListener("click", () => activate(index));
+			buttons.push(btn);
+			tabList.appendChild(btn);
+		});
+
+		container.insertBefore(tabList, panels[0]);
+		activate(0);
+	}
+}
+
 function mountEnvWidgets(root: HTMLElement): void {
 	const placeholders = root.querySelectorAll<HTMLElement>("[data-env-widget]");
 	for (const host of placeholders) {
@@ -478,6 +522,7 @@ function mountDocsApp(): void {
 		`;
 
 		mountEnvWidgets(articleEl);
+		mountDocTabs(articleEl);
 		enhanceCodeBlocks(articleEl);
 
 		const feedbackBar = articleEl.querySelector<HTMLElement>("#feedback-bar");

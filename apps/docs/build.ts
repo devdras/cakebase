@@ -1,8 +1,17 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import {
+	copyFileSync,
+	cpSync,
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+} from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import type { DocHeading, DocPage } from "./src/types.ts";
 
 const DOCS_ROOT = dirname(resolve(import.meta.path));
+const ASSETS_DIR = join(DOCS_ROOT, "assets");
 const CONTENT_DIR = join(DOCS_ROOT, "content");
 const SRC_DIR = join(DOCS_ROOT, "src");
 const DIST_DIR = join(DOCS_ROOT, "dist");
@@ -167,6 +176,9 @@ export async function buildDocs(): Promise<DocPage[]> {
 
 	copyFileSync(join(DOCS_ROOT, "index.html"), join(DIST_DIR, "index.html"));
 	copyFileSync(join(SRC_DIR, "styles.css"), join(DIST_DIR, "styles.css"));
+	if (existsSync(ASSETS_DIR)) {
+		cpSync(ASSETS_DIR, join(DIST_DIR, "assets"), { recursive: true });
+	}
 
 	return pages;
 }

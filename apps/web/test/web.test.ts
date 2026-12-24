@@ -78,6 +78,16 @@ describe("apps/web — dogfooded site + embedded docs", () => {
 		const stylesCss = await fetch(`${baseUrl}/docs/styles.css`);
 		expect(stylesCss.status).toBe(200);
 		expect((await stylesCss.text()).length).toBeGreaterThan(100);
+
+		for (const assetPath of [
+			"/docs/assets/admin-create-collection.webp",
+			"/docs/assets/admin-todos-records.webp",
+		]) {
+			const imgRes = await fetch(`${baseUrl}${assetPath}`);
+			expect(imgRes.status).toBe(200);
+			expect(imgRes.headers.get("content-type")).toBe("image/webp");
+			expect((await imgRes.arrayBuffer()).byteLength).toBeGreaterThan(0);
+		}
 	});
 
 	test("site.joinWaitlist deduplicates emails and traps welcome email on staging branch", async () => {

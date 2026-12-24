@@ -24,11 +24,19 @@ function resolveStaticPath(pathname: string): string | null {
 	}
 	const safeRel = normalize(relative).replace(/^(\.\.(\/|\\|$))+/, "");
 	const candidate = join(DIST_DIR, safeRel);
-	if (!candidate.startsWith(DIST_DIR)) {
-		return null;
-	}
-	if (existsSync(candidate) && !candidate.endsWith("/")) {
+	if (candidate.startsWith(DIST_DIR) && existsSync(candidate) && !candidate.endsWith("/")) {
 		return candidate;
+	}
+	if (safeRel.startsWith("docs/")) {
+		const stripped = safeRel.slice(5);
+		const prefixedCandidate = join(DIST_DIR, stripped);
+		if (
+			prefixedCandidate.startsWith(DIST_DIR) &&
+			existsSync(prefixedCandidate) &&
+			!prefixedCandidate.endsWith("/")
+		) {
+			return prefixedCandidate;
+		}
 	}
 	return null;
 }

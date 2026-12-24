@@ -90,4 +90,24 @@ describe("apps/docs build & content verification", async () => {
 
 		expect(linkCount).toBeGreaterThan(0);
 	});
+
+	test("every /docs/assets/<file> image referenced in content/*.md exists in dist/assets/", () => {
+		const files = readdirSync(CONTENT_DIR).filter((f) => f.endsWith(".md"));
+		const images = new Set<string>();
+
+		for (const file of files) {
+			const text = readFileSync(join(CONTENT_DIR, file), "utf8");
+			const matches = text.matchAll(/\/docs\/assets\/([a-z0-9._-]+)/gi);
+			for (const m of matches) {
+				if (m[1]) images.add(m[1]);
+			}
+		}
+
+		expect(images.size).toBeGreaterThanOrEqual(2);
+		for (const name of images) {
+			const fullPath = join(DIST_DIR, "assets", name);
+			expect(existsSync(fullPath)).toBe(true);
+			expect(statSync(fullPath).size).toBeGreaterThan(0);
+		}
+	});
 });

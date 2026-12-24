@@ -16,14 +16,50 @@ cakebase dev
 
 Zero Docker required. The API listens on `http://127.0.0.1:8080` and `/_admin` opens locally at `http://127.0.0.1:8080/_admin`.
 
-## Step 2: Create a Collection in `/_admin`
+## Step 2: Create a Collection
+
+Pick either path — both create the same `todos` table and REST endpoints.
+
+<div data-tabs>
+<div data-tab="Admin UI">
 
 1. Open `http://127.0.0.1:8080/_admin` → **Collections** → **+ New Collection**.
 2. Name it `todos`.
-3. Add two fields: `title` (`text`, required) and `done` (`boolean`).
+3. Add `title` (`text`, required) and `done` (`boolean`).
 4. Click **Create Collection**.
 
-> **Tip:** Prefer schema-as-code? Define it declaratively in `collections/todos.toml` or create it via `POST /_admin/api/collections`.
+![Create the todos collection in Cakebase Admin UI](/docs/assets/admin-create-collection.webp)
+_Create the `todos` collection visually in `/_admin` with field types, required/unique flags, and optional RLS._
+
+Insert JSON records, browse rows, add fields, or update RLS live without restarting:
+
+![Browse todos schema and live records in Cakebase Admin UI](/docs/assets/admin-todos-records.webp)
+_Schema pills, sample JSON insert box, and live rows in `/_admin`._
+
+</div>
+<div data-tab="Config (TOML)">
+
+1. Create `collections/todos.toml`:
+
+```toml
+name = "todos"
+
+[[fields]]
+name = "title"
+type = "text"
+required = true
+
+[[fields]]
+name = "done"
+type = "boolean"
+defaultValue = false
+```
+
+2. Restart `cakebase dev`, or apply directly with `cakebase migrate`.
+3. Prefer TypeScript or HTTP? Pass `collections: [...]` to `createCakebase()` in Library Mode, or call `POST /_admin/api/collections`.
+
+</div>
+</div>
 
 ## Step 3: Create a Next.js App
 
