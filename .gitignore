@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.cakebase/
+*.db
+*.db-wal
+*.db-shm
+.turbo/
+coverage/
+.DS_Store
+.cakebase-daemon.json
+*.log

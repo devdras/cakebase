@@ -1,0 +1,23 @@
+{
+  "name": "cakebase",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "turbo run typecheck",
+    "lint": "oxlint --deny-warnings packages apps",
+    "build:ui": "bun --cwd apps/admin-ui run build && bun run scripts/embed-admin-ui.ts",
+    "build:binary": "bun build --compile packages/core/src/cli.ts --outfile dist/cakebase"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.0",
+    "oxlint": "^1.0.0",
+    "turbo": "^2.5.0",
+    "typescript": "^5.8.0"
+  }
+}
